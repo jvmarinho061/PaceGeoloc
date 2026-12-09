@@ -8,6 +8,7 @@ class _FakeAuthDataSource implements AuthDataSource {
   _FakeAuthDataSource([this.error]);
 
   final Exception? error;
+  final createdUsers = <String>[];
 
   Future<void> _answer() async {
     if (error case final error?) throw error;
@@ -24,6 +25,16 @@ class _FakeAuthDataSource implements AuthDataSource {
     required String email,
     required String password,
   }) => _answer();
+
+  @override
+  Future<void> createUserWithEmailAndPassword({
+    required String name,
+    required String email,
+    required String password,
+  }) {
+    createdUsers.add('$name $email $password');
+    return _answer();
+  }
 
   @override
   Future<void> signInWithGoogle() => _answer();
@@ -55,6 +66,8 @@ void main() {
     ('wrong-password', AuthFailure.invalidCredentials),
     ('user-not-found', AuthFailure.invalidCredentials),
     ('invalid-email', AuthFailure.invalidEmail),
+    ('email-already-in-use', AuthFailure.emailAlreadyInUse),
+    ('weak-password', AuthFailure.weakPassword),
     ('user-disabled', AuthFailure.userDisabled),
     ('too-many-requests', AuthFailure.tooManyRequests),
     ('network-request-failed', AuthFailure.network),
@@ -64,6 +77,31 @@ void main() {
       expect(signIn(failingWith(code)), throwsA(failure));
     });
   }
+
+  test('cria a conta com nome, e-mail e senha', () async {
+    final dataSource = _FakeAuthDataSource();
+
+    await RemoteAuthRepository(dataSource).signUpWithEmail(
+      name: 'Ana',
+      email: 'ana@exemplo.com',
+      password: 'segredo123',
+    );
+
+    expect(dataSource.createdUsers, ['Ana ana@exemplo.com segredo123']);
+  });
+
+  test('converte as falhas do cadastro', () {
+    final repository = failingWith('email-already-in-use');
+
+    expect(
+      repository.signUpWithEmail(
+        name: 'Ana',
+        email: 'ana@exemplo.com',
+        password: 'segredo123',
+      ),
+      throwsA(AuthFailure.emailAlreadyInUse),
+    );
+  });
 
   test('trata exceções inesperadas como falha desconhecida', () {
     final repository = RemoteAuthRepository(_FakeAuthDataSource(Exception()));

@@ -1,54 +1,21 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project/app.dart';
 import 'package:project/features/auth/auth_providers.dart';
 import 'package:project/features/auth/domain/auth_failure.dart';
-import 'package:project/features/auth/domain/auth_repository.dart';
-import 'package:project/features/auth/domain/auth_user.dart';
 import 'package:project/features/auth/presentation/login_page.dart';
+import 'package:project/features/auth/presentation/sign_up_page.dart';
 import 'package:project/features/home/presentation/home_page.dart';
 
-class _FakeAuthRepository implements AuthRepository {
-  final _session = StreamController<AuthUser?>()..add(null);
-  final calls = <String>[];
-
-  /// Resposta das operações; por padrão, elas são concluídas sem criar sessão.
-  Future<void> Function() answer = () async {};
-
-  void startSession() => _session.add(const AuthUser(id: '1'));
-
-  @override
-  Stream<AuthUser?> watchUser() => _session.stream;
-
-  @override
-  Future<void> signInWithEmail({
-    required String email,
-    required String password,
-  }) {
-    calls.add('entrar $email $password');
-    return answer();
-  }
-
-  @override
-  Future<void> signInWithGoogle() {
-    calls.add('google');
-    return answer();
-  }
-
-  @override
-  Future<void> sendPasswordReset(String email) {
-    calls.add('redefinir $email');
-    return answer();
-  }
-}
+import 'fake_auth_repository.dart';
 
 void main() {
-  late _FakeAuthRepository repository;
+  late FakeAuthRepository repository;
 
-  setUp(() => repository = _FakeAuthRepository());
+  setUp(() => repository = FakeAuthRepository());
 
   Future<void> pumpLogin(
     WidgetTester tester, {
@@ -96,6 +63,8 @@ void main() {
       'Entrar',
       'ou',
       'Continuar com o Google',
+      'Não tem conta?',
+      'Criar conta',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
@@ -220,5 +189,15 @@ void main() {
     await tester.tap(find.byTooltip('Ocultar senha'));
     await tester.pump();
     expect(isObscured(), isTrue);
+  });
+
+  testWidgets('leva ao cadastro', (tester) async {
+    await pumpLogin(tester);
+
+    await tap(tester, 'Criar conta');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignUpPage), findsOneWidget);
+    expect(find.byType(LoginPage), findsNothing);
   });
 }

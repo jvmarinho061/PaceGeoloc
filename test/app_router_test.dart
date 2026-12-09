@@ -19,6 +19,11 @@ void main() {
     expect(redirectForSession(signedOut, AppRoutes.loading), AppRoutes.login);
   });
 
+  test('permite o login e o cadastro sem sessão', () {
+    expect(redirectForSession(signedOut, AppRoutes.login), isNull);
+    expect(redirectForSession(signedOut, AppRoutes.signUp), isNull);
+  });
+
   test('leva ao login quando a leitura da sessão falha', () {
     final failed = AsyncError<AuthUser?>(Exception(), StackTrace.empty);
 
@@ -27,6 +32,7 @@ void main() {
 
   test('leva à home quando há sessão', () {
     expect(redirectForSession(signedIn, AppRoutes.login), AppRoutes.home);
+    expect(redirectForSession(signedIn, AppRoutes.signUp), AppRoutes.home);
     expect(redirectForSession(signedIn, AppRoutes.loading), AppRoutes.home);
     expect(redirectForSession(signedIn, AppRoutes.home), isNull);
   });
