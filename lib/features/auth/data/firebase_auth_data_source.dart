@@ -35,6 +35,19 @@ class FirebaseAuthDataSource implements AuthDataSource {
   );
 
   @override
+  Future<void> createUserWithEmailAndPassword({
+    required String name,
+    required String email,
+    required String password,
+  }) => _guard(() async {
+    final credential = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    await credential.user?.updateDisplayName(name);
+  });
+
+  @override
   Future<void> signInWithGoogle() => _guard(() async {
     await _initializeGoogle();
     final account = await _googleSignIn.authenticate();

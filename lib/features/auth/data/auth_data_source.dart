@@ -8,6 +8,12 @@ abstract interface class AuthDataSource {
     required String password,
   });
 
+  Future<void> createUserWithEmailAndPassword({
+    required String name,
+    required String email,
+    required String password,
+  });
+
   Future<void> signInWithGoogle();
 
   Future<void> sendPasswordResetEmail(String email);

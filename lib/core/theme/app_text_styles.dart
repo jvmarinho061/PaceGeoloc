@@ -130,6 +130,13 @@ abstract final class AppTextStyles {
     letterSpacing: 0,
     color: AppColors.textPrimary,
   );
+  static const inputHelper = TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+  );
   static const inputError = TextStyle(
     fontSize: 13,
     height: 18 / 13,

@@ -24,6 +24,19 @@ class RemoteAuthRepository implements AuthRepository {
   );
 
   @override
+  Future<void> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) => _run(
+    () => _dataSource.createUserWithEmailAndPassword(
+      name: name,
+      email: email,
+      password: password,
+    ),
+  );
+
+  @override
   Future<void> signInWithGoogle() => _run(
     _dataSource.signInWithGoogle,
     ignoredCode: AuthDataSourceException.canceled,
@@ -54,6 +67,8 @@ class RemoteAuthRepository implements AuthRepository {
     'wrong-password' ||
     'user-not-found' => AuthFailure.invalidCredentials,
     'invalid-email' => AuthFailure.invalidEmail,
+    'email-already-in-use' => AuthFailure.emailAlreadyInUse,
+    'weak-password' => AuthFailure.weakPassword,
     'user-disabled' => AuthFailure.userDisabled,
     'too-many-requests' => AuthFailure.tooManyRequests,
     'network-request-failed' => AuthFailure.network,

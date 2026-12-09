@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'app_routes.dart';
 import 'features/auth/auth_providers.dart';
 import 'features/auth/domain/auth_user.dart';
 import 'features/auth/presentation/login_page.dart';
+import 'features/auth/presentation/sign_up_page.dart';
 import 'features/home/presentation/home_page.dart';
 
-abstract final class AppRoutes {
-  static const home = '/';
-  static const login = '/login';
-  static const loading = '/carregando';
-}
+export 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ValueNotifier<AsyncValue<AuthUser?>>(const AsyncLoading());
@@ -27,7 +25,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         redirectForSession(session.value, state.matchedLocation),
     routes: [
       GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginPage()),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (_, _) => const LoginPage(),
+        routes: [
+          GoRoute(
+            path: AppRoutes.signUpSegment,
+            builder: (_, _) => const SignUpPage(),
+          ),
+        ],
+      ),
       GoRoute(
         path: AppRoutes.loading,
         builder: (_, _) =>
@@ -45,10 +52,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
 String? redirectForSession(AsyncValue<AuthUser?> session, String location) {
   if (!session.hasValue && !session.hasError) return AppRoutes.loading;
-  if (session.value == null) return AppRoutes.login;
 
-  return switch (location) {
-    AppRoutes.login || AppRoutes.loading => AppRoutes.home,
-    _ => null,
+  final isAuthRoute = switch (location) {
+    AppRoutes.login || AppRoutes.signUp => true,
+    _ => false,
   };
+  if (session.value == null) return isAuthRoute ? null : AppRoutes.login;
+
+  return isAuthRoute || location == AppRoutes.loading ? AppRoutes.home : null;
 }
