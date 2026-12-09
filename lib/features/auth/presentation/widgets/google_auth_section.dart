@@ -2,18 +2,19 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../login_state.dart';
-import 'login_button.dart';
+import 'auth_button.dart';
 
-class GoogleLoginSection extends StatelessWidget {
-  const GoogleLoginSection({
+class GoogleAuthSection extends StatelessWidget {
+  const GoogleAuthSection({
     super.key,
-    required this.state,
+    required this.isLoading,
     required this.onPressed,
   });
 
-  final LoginState state;
-  final VoidCallback onPressed;
+  final bool isLoading;
+
+  /// Nulo enquanto outra ação está em andamento.
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +33,10 @@ class GoogleLoginSection extends StatelessWidget {
             const Expanded(child: _Line()),
           ],
         ),
-        LoginButton.google(
+        AuthButton.google(
           label: 'Continuar com o Google',
-          isLoading: state.isRunning(LoginAction.google),
-          onPressed: state is LoginSubmitting ? null : onPressed,
+          isLoading: isLoading,
+          onPressed: onPressed,
         ),
       ],
     );

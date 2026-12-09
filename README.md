@@ -35,9 +35,10 @@ Portuguese.
 ### Authentication
 
 - Email/password sign-in with inline validation (Firebase Authentication)
+- Sign-up with name, email and password
 - Google sign-in
 - Password reset email
-- Session-based redirect between login and home
+- Session-based redirect between the login/sign-up screens and home
 
 ### Dashboard
 
@@ -88,8 +89,9 @@ The app talks to the Firebase project `pacerun-c3b81`; its config files
 (`lib/firebase_options.dart`, `android/app/google-services.json` and
 `ios/Runner/GoogleService-Info.plist`) are committed.
 
-- **Email/password:** the app has no sign-up screen yet. Create users in the
-  Firebase console, under Authentication → Users.
+- **Email/password:** create an account on the sign-up screen ("Criar conta"
+  on the login screen). The Email/Password provider must be enabled in the
+  Firebase console, under Authentication → Sign-in method.
 - **Google on Android:** Google only accepts builds signed by a registered key.
   Add the SHA-1 and SHA-256 of your debug keystore to the Android app in the
   Firebase project, then run `flutterfire configure` again:
@@ -112,6 +114,7 @@ flutter test
 lib/
 ├── app.dart
 ├── app_router.dart
+├── app_routes.dart
 ├── main.dart
 ├── core/
 │   ├── formatters/      # date and run formatting
@@ -139,17 +142,18 @@ lib/
 - **Providers pick implementations:** only `<feature>_providers.dart` decides
   which repository to use, so tests can override them.
 - **Auth routing:** `redirectForSession` is the single place that decides
-  between login and home, based on `authSessionProvider`.
+  between the login/sign-up screens and home, based on `authSessionProvider`.
 
 ## Roadmap
 
 - [x] Design system and dark theme
 - [x] Login screen with validation
+- [x] Sign-up screen
 - [x] Home dashboard with weekly progress, stats and goals
 - [x] Riverpod state management and auth redirect
 - [x] Unit and widget tests
 - [x] Firebase Authentication (email/password and Google)
-- [ ] Sign-up and sign-out
+- [ ] Sign-out
 - [ ] GPS run tracking
 - [ ] Activity, Goals and Profile tabs
 - [ ] Data persistence and backend

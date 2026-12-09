@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
-class LoginTextField extends StatelessWidget {
-  const LoginTextField({
+class AuthTextField extends StatelessWidget {
+  const AuthTextField({
     super.key,
     this.fieldKey,
     required this.label,
@@ -13,6 +13,7 @@ class LoginTextField extends StatelessWidget {
     required this.validator,
     required this.textInputAction,
     required this.autofillHints,
+    this.helperText,
     this.keyboardType,
     this.obscureText = false,
     this.suffixIcon,
@@ -26,6 +27,7 @@ class LoginTextField extends StatelessWidget {
   final FormFieldValidator<String> validator;
   final TextInputAction textInputAction;
   final Iterable<String> autofillHints;
+  final String? helperText;
   final TextInputType? keyboardType;
   final bool obscureText;
   final Widget? suffixIcon;
@@ -33,6 +35,8 @@ class LoginTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final helperText = this.helperText;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -45,6 +49,7 @@ class LoginTextField extends StatelessWidget {
         ),
         Semantics(
           label: label,
+          hint: helperText,
           child: TextFormField(
             key: fieldKey,
             controller: controller,
@@ -78,6 +83,10 @@ class LoginTextField extends StatelessWidget {
             ),
           ),
         ),
+        if (helperText != null)
+          ExcludeSemantics(
+            child: Text(helperText, style: AppTextStyles.inputHelper),
+          ),
       ],
     );
   }

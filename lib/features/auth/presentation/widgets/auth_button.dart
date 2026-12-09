@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_icon.dart';
 
-class LoginButton extends StatelessWidget {
-  const LoginButton.primary({
+class AuthButton extends StatelessWidget {
+  const AuthButton.primary({
     super.key,
     required this.label,
     required this.isLoading,
@@ -15,7 +15,7 @@ class LoginButton extends StatelessWidget {
        color = AppColors.accent,
        borderColor = null;
 
-  const LoginButton.google({
+  const AuthButton.google({
     super.key,
     required this.label,
     required this.isLoading,
