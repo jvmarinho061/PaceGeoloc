@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_text_styles.dart';
+import '../auth_validators.dart';
 import '../login_state.dart';
-import '../login_validators.dart';
-import 'login_button.dart';
+import 'auth_button.dart';
+import 'auth_text_field.dart';
 import 'login_feedback.dart';
-import 'login_text_field.dart';
 import 'password_field.dart';
 
 class LoginForm extends StatefulWidget {
@@ -59,19 +59,22 @@ class _LoginFormState extends State<LoginForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LoginTextField(
+            AuthTextField(
               fieldKey: _emailKey,
               label: 'E-mail',
               hint: 'voce@exemplo.com',
               controller: _emailController,
-              validator: LoginValidators.email,
+              validator: AuthValidators.email,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
             ),
             const SizedBox(height: 16),
             PasswordField(
+              hint: 'Digite sua senha',
               controller: _passwordController,
+              validator: AuthValidators.password,
+              autofillHints: const [AutofillHints.password],
               onSubmitted: _signIn,
             ),
             const SizedBox(height: 2),
@@ -91,7 +94,7 @@ class _LoginFormState extends State<LoginForm> {
             ),
             const SizedBox(height: 6),
             LoginFeedback(state: widget.state),
-            LoginButton.primary(
+            AuthButton.primary(
               label: 'Entrar',
               isLoading: widget.state.isRunning(LoginAction.email),
               onPressed: isSubmitting ? null : _signIn,
