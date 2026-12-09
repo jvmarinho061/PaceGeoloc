@@ -1,6 +1,6 @@
 import '../domain/auth_user.dart';
-//TODO
-// Espelha os campos usados do user do Firebase Auth.
+
+// Espelha os campos usados do User do Firebase Auth.
 class AuthUserDto {
   const AuthUserDto({required this.uid, this.email, this.displayName});
 

@@ -1,4 +1,5 @@
 import 'auth_user_dto.dart';
+
 abstract interface class AuthDataSource {
   Stream<AuthUserDto?> authStateChanges();
 

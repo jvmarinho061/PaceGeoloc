@@ -18,9 +18,9 @@ The app follows a feature-first architecture, uses Riverpod 3 for state
 management and go_router for navigation. The UI is currently in Brazilian
 Portuguese.
 
-> **Status:** early-stage project. The login flow and dashboard are implemented
-> on top of in-memory repositories; GPS tracking, Firebase integration and the
-> remaining tabs are on the roadmap.
+> **Status:** early-stage project. Sign-in runs on Firebase Authentication; the
+> dashboard still uses an in-memory repository. GPS tracking, data persistence
+> and the remaining tabs are on the roadmap.
 
 ## Screenshots
 
@@ -34,9 +34,9 @@ Portuguese.
 
 ### Authentication
 
-- Email/password sign-in with inline validation
-- Google sign-in entry point
-- Password reset flow
+- Email/password sign-in with inline validation (Firebase Authentication)
+- Google sign-in
+- Password reset email
 - Session-based redirect between login and home
 
 ### Dashboard
@@ -63,6 +63,7 @@ Portuguese.
 | Language | Dart 3.13+ |
 | State management | Riverpod 3 |
 | Navigation | go_router 17 |
+| Authentication | Firebase Auth + google_sign_in |
 | Icons | flutter_svg |
 | Typography | Inter |
 
@@ -71,7 +72,8 @@ Portuguese.
 ### Requirements
 
 - Flutter SDK with Dart 3.13+
-- A device, emulator or Chrome
+- An Android or iOS device or emulator (Firebase is configured for these two
+  platforms only)
 
 ### Run locally
 
@@ -82,8 +84,20 @@ flutter pub get
 flutter run
 ```
 
-No credentials are needed: the in-memory auth data source accepts any email and
-password.
+The app talks to the Firebase project `pacerun-c3b81`; its config files
+(`lib/firebase_options.dart`, `android/app/google-services.json` and
+`ios/Runner/GoogleService-Info.plist`) are committed.
+
+- **Email/password:** the app has no sign-up screen yet. Create users in the
+  Firebase console, under Authentication → Users.
+- **Google on Android:** Google only accepts builds signed by a registered key.
+  Add the SHA-1 and SHA-256 of your debug keystore to the Android app in the
+  Firebase project, then run `flutterfire configure` again:
+
+  ```sh
+  keytool -J-Duser.language=en -list -v -alias androiddebugkey \
+    -storepass android -keystore ~/.android/debug.keystore | grep SHA
+  ```
 
 ### Checks
 
@@ -134,7 +148,8 @@ lib/
 - [x] Home dashboard with weekly progress, stats and goals
 - [x] Riverpod state management and auth redirect
 - [x] Unit and widget tests
-- [ ] Firebase Authentication
+- [x] Firebase Authentication (email/password and Google)
+- [ ] Sign-up and sign-out
 - [ ] GPS run tracking
 - [ ] Activity, Goals and Profile tabs
 - [ ] Data persistence and backend
