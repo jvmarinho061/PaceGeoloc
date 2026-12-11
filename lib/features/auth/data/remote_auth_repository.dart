@@ -49,6 +49,9 @@ class RemoteAuthRepository implements AuthRepository {
     ignoredCode: 'user-not-found',
   );
 
+  @override
+  Future<void> signOut() => _run(_dataSource.signOut);
+
   Future<void> _run(
     Future<void> Function() operation, {
     String? ignoredCode,

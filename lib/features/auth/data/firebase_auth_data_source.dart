@@ -69,6 +69,17 @@ class FirebaseAuthDataSource implements AuthDataSource {
   Future<void> sendPasswordResetEmail(String email) =>
       _guard(() => _auth.sendPasswordResetEmail(email: email));
 
+  @override
+  Future<void> signOut() => _guard(() async {
+    await _auth.signOut();
+    try {
+      await _initializeGoogle();
+      await _googleSignIn.signOut();
+    } on Exception {
+      return;
+    }
+  });
+
   Future<void> _guard(Future<void> Function() operation) async {
     try {
       await operation();

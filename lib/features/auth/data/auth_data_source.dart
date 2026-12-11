@@ -17,6 +17,8 @@ abstract interface class AuthDataSource {
   Future<void> signInWithGoogle();
 
   Future<void> sendPasswordResetEmail(String email);
+
+  Future<void> signOut();
 }
 
 class AuthDataSourceException implements Exception {

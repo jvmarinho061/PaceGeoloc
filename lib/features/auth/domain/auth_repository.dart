@@ -17,4 +17,6 @@ abstract interface class AuthRepository {
   Future<void> signInWithGoogle();
 
   Future<void> sendPasswordReset(String email);
+
+  Future<void> signOut();
 }
