@@ -17,6 +17,12 @@ abstract final class AppTextStyles {
     letterSpacing: -1.35,
     color: AppColors.textPrimary,
   );
+  static const pageTitle = TextStyle(
+    fontSize: 28,
+    height: 34 / 28,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
   static const display = TextStyle(
     fontSize: 46,
     height: 48 / 46,
@@ -58,6 +64,12 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
+  static const tileTitle = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
   static const itemTitle = TextStyle(
     fontSize: 13,
     height: 17 / 13,
@@ -73,6 +85,12 @@ abstract final class AppTextStyles {
   static const body = TextStyle(
     fontSize: 13,
     height: 18 / 13,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textSecondary,
+  );
+  static const bodySmall = TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
   );

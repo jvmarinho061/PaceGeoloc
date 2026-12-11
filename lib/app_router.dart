@@ -3,11 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_routes.dart';
+import 'app_shell.dart';
+import 'features/activity/presentation/activity_page.dart';
 import 'features/auth/auth_providers.dart';
 import 'features/auth/domain/auth_user.dart';
 import 'features/auth/presentation/login_page.dart';
 import 'features/auth/presentation/sign_up_page.dart';
+import 'features/goals/presentation/goals_page.dart';
 import 'features/home/presentation/home_page.dart';
+import 'features/profile/presentation/profile_page.dart';
 
 export 'app_routes.dart';
 
@@ -24,7 +28,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (_, state) =>
         redirectForSession(session.value, state.matchedLocation),
     routes: [
-      GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
+      StatefulShellRoute(
+        builder: (_, _, navigationShell) => navigationShell,
+        navigatorContainerBuilder: (_, navigationShell, children) =>
+            AppShell(navigationShell: navigationShell, children: children),
+        branches: [
+          for (final (path, page) in [
+            (AppRoutes.home, const HomePage()),
+            (AppRoutes.activity, const ActivityPage()),
+            (AppRoutes.goals, const GoalsPage()),
+            (AppRoutes.profile, const ProfilePage()),
+          ])
+            StatefulShellBranch(
+              preload: true,
+              routes: [GoRoute(path: path, builder: (_, _) => page)],
+            ),
+        ],
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (_, _) => const LoginPage(),
