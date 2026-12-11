@@ -36,4 +36,15 @@ void main() {
     expect(redirectForSession(signedIn, AppRoutes.loading), AppRoutes.home);
     expect(redirectForSession(signedIn, AppRoutes.home), isNull);
   });
+
+  test('protege as abas quando não há sessão', () {
+    for (final tab in [
+      AppRoutes.activity,
+      AppRoutes.goals,
+      AppRoutes.profile,
+    ]) {
+      expect(redirectForSession(signedOut, tab), AppRoutes.login, reason: tab);
+      expect(redirectForSession(signedIn, tab), isNull, reason: tab);
+    }
+  });
 }

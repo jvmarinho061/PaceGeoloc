@@ -41,6 +41,9 @@ class _FakeAuthDataSource implements AuthDataSource {
 
   @override
   Future<void> sendPasswordResetEmail(String email) => _answer();
+
+  @override
+  Future<void> signOut() => _answer();
 }
 
 void main() {
@@ -119,5 +122,12 @@ void main() {
     final repository = failingWith('user-not-found');
 
     expect(repository.sendPasswordReset('ana@exemplo.com'), completes);
+  });
+
+  test('converte as falhas ao sair da conta', () {
+    expect(
+      failingWith('network-request-failed').signOut(),
+      throwsA(AuthFailure.network),
+    );
   });
 }

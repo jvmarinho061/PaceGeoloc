@@ -45,4 +45,11 @@ class FakeAuthRepository implements AuthRepository {
     calls.add('redefinir $email');
     return answer();
   }
+
+  @override
+  Future<void> signOut() async {
+    calls.add('sair');
+    await answer();
+    _session.add(null);
+  }
 }
