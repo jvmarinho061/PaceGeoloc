@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../domain/home_summary.dart';
 import 'home_header.dart';
 import 'last_run_section.dart';
@@ -17,7 +18,7 @@ class HomeContent extends StatelessWidget {
     final lastRun = summary.lastRun;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 26),
+      padding: AppInsets.page,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 20,
