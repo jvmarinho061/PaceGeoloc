@@ -3,11 +3,12 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../features/activity/data/local/activity_entity.dart';
 import '../../features/activity/data/local/activity_point_entity.dart';
+import '../../features/activity/data/local/sync_cursor_entity.dart';
 
 // Banco local do app. No offline first ele é a fonte da verdade.
 abstract final class AppDatabase {
   static const _fileName = 'pace.db';
-  static const _version = 1;
+  static const _version = 2;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final dbFactory = factory ?? databaseFactory;
@@ -19,8 +20,17 @@ abstract final class AppDatabase {
         version: _version,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: _create,
+        onUpgrade: _upgrade,
       ),
     );
+  }
+
+  static Future<void> _upgrade(Database db, int oldVersion, int _) async {
+    if (oldVersion < 2) {
+      await db.execute('DROP TABLE IF EXISTS ${ActivityPointEntity.table}');
+      await db.execute('DROP TABLE IF EXISTS ${ActivityEntity.table}');
+      await _create(db, 2);
+    }
   }
 
   static Future<void> _create(Database db, int version) async {
@@ -28,6 +38,7 @@ abstract final class AppDatabase {
     batch.execute('''
       CREATE TABLE ${ActivityEntity.table} (
         ${ActivityEntity.colActivityId} TEXT PRIMARY KEY,
+        ${ActivityEntity.colUserId} TEXT NOT NULL,
         ${ActivityEntity.colTitle} TEXT NOT NULL,
         ${ActivityEntity.colDistanceInMeters} REAL NOT NULL,
         ${ActivityEntity.colDurationInSeconds} INTEGER NOT NULL,
@@ -40,12 +51,18 @@ abstract final class AppDatabase {
         ${ActivityEntity.colCreatedAt} INTEGER NOT NULL,
         ${ActivityEntity.colStatus} TEXT NOT NULL,
         ${ActivityEntity.colSyncStatus} TEXT NOT NULL,
-        ${ActivityEntity.colUpdatedAt} INTEGER NOT NULL
+        ${ActivityEntity.colUpdatedAt} INTEGER NOT NULL,
+        ${ActivityEntity.colSyncedAt} INTEGER,
+        ${ActivityEntity.colSyncedSequence} INTEGER,
+        ${ActivityEntity.colDeletedAt} INTEGER
       )
     ''');
     batch.execute('''
-      CREATE INDEX idx_activities_sync_status
-      ON ${ActivityEntity.table} (${ActivityEntity.colSyncStatus})
+      CREATE INDEX idx_activities_user_sync_status
+      ON ${ActivityEntity.table} (
+        ${ActivityEntity.colUserId},
+        ${ActivityEntity.colSyncStatus}
+      )
     ''');
     batch.execute('''
       CREATE TABLE ${ActivityPointEntity.table} (
@@ -63,6 +80,12 @@ abstract final class AppDatabase {
           ${ActivityPointEntity.colActivityId},
           ${ActivityPointEntity.colSequence}
         )
+      )
+    ''');
+    batch.execute('''
+      CREATE TABLE ${SyncCursorEntity.table} (
+        ${SyncCursorEntity.colUserId} TEXT PRIMARY KEY,
+        ${SyncCursorEntity.colPulledUntil} INTEGER NOT NULL
       )
     ''');
     await batch.commit(noResult: true);
