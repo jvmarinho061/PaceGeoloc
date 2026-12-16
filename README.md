@@ -65,6 +65,8 @@ Portuguese.
 | State management | Riverpod 3 |
 | Navigation | go_router 17 |
 | Authentication | Firebase Auth + google_sign_in |
+| Local storage | SQLite (sqflite) |
+| Sync | Cloud Firestore |
 | Icons | flutter_svg |
 | Typography | Inter |
 
@@ -99,6 +101,13 @@ The app talks to the Firebase project `pacerun-c3b81`; its config files
   ```sh
   keytool -J-Duser.language=en -list -v -alias androiddebugkey \
     -storepass android -keystore ~/.android/debug.keystore | grep SHA
+  ```
+
+- **Firestore:** runs are stored on the device and synced to Cloud Firestore.
+  The access rules are in `firestore.rules`; publish them after changing them:
+
+  ```sh
+  firebase deploy --only firestore:rules
   ```
 
 ### Checks
