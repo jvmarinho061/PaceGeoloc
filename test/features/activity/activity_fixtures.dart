@@ -4,13 +4,17 @@ import 'package:project/features/activity/data/local/sync_status.dart';
 
 ActivityEntity activity({
   String id = 'a1',
+  String userId = 'u1',
   String title = 'Corrida leve',
   DateTime? startedAt,
+  DateTime? updatedAt,
   SyncStatus syncStatus = SyncStatus.pending,
+  DateTime? deletedAt,
 }) {
   final start = startedAt ?? DateTime(2026, 11, 21, 7, 12);
   return ActivityEntity(
     activityId: id,
+    userId: userId,
     title: title,
     distanceInMeters: 2500,
     durationInSeconds: 900,
@@ -20,7 +24,8 @@ ActivityEntity activity({
     createdAt: start,
     status: 'finished',
     syncStatus: syncStatus,
-    updatedAt: start,
+    updatedAt: updatedAt ?? start,
+    deletedAt: deletedAt,
   );
 }
 
@@ -33,3 +38,7 @@ ActivityPointEntity point(int sequence, {String activityId = 'a1'}) {
     recordedAt: DateTime(2026, 11, 21, 7, 12, sequence),
   );
 }
+
+List<ActivityPointEntity> points(int count, {int from = 0}) => [
+  for (var i = from; i < from + count; i++) point(i),
+];

@@ -9,6 +9,8 @@ import 'activity_fixtures.dart';
 void main() {
   sqfliteFfiInit();
 
+  final later = DateTime(2026, 11, 21, 9);
+
   late Database db;
   late ActivityLocalDataSource dataSource;
 
@@ -17,10 +19,15 @@ void main() {
       factory: databaseFactoryFfi,
       path: inMemoryDatabasePath,
     );
-    dataSource = ActivityLocalDataSource(db);
+    dataSource = ActivityLocalDataSource(db, userId: 'u1');
   });
 
   tearDown(() => db.close());
+
+  Future<void> saveSynced() async {
+    await dataSource.saveActivity(activity());
+    await dataSource.markSynced(activity(), at: later);
+  }
 
   test('salva e lê a atividade', () async {
     await dataSource.saveActivity(activity());
@@ -33,7 +40,7 @@ void main() {
 
   test('salvar de novo atualiza sem apagar os pontos', () async {
     await dataSource.saveActivity(activity());
-    await dataSource.addPoints([point(0), point(1)]);
+    await dataSource.addPoints([point(0), point(1)], at: later);
 
     await dataSource.saveActivity(activity(title: 'Corrida moderada'));
 
@@ -58,7 +65,7 @@ void main() {
 
   test('pontos voltam ordenados pela sequência', () async {
     await dataSource.saveActivity(activity());
-    await dataSource.addPoints([point(2), point(0), point(1)]);
+    await dataSource.addPoints([point(2), point(0), point(1)], at: later);
 
     final points = await dataSource.listPoints('a1');
 
@@ -66,38 +73,164 @@ void main() {
     expect(points.first.toMap(), point(0).toMap());
   });
 
+  group('contas no mesmo aparelho', () {
+    late ActivityLocalDataSource other;
+
+    setUp(() async {
+      other = ActivityLocalDataSource(db, userId: 'u2');
+      await dataSource.saveActivity(activity());
+      await dataSource.addPoints([point(0)], at: later);
+    });
+
+    test('uma não vê as atividades da outra', () async {
+      expect(await other.listActivities(), isEmpty);
+      expect(await other.findActivity('a1'), isNull);
+      expect(await other.listPoints('a1'), isEmpty);
+      expect(await other.listPendingSync(), isEmpty);
+    });
+
+    test('uma não altera as atividades da outra', () async {
+      await other.deleteActivity('a1', at: later);
+      await expectLater(
+        other.addPoints([point(1)], at: later),
+        throwsStateError,
+      );
+      await expectLater(other.saveActivity(activity()), throwsArgumentError);
+
+      expect(await dataSource.findActivity('a1'), isNotNull);
+      expect(await dataSource.listPoints('a1'), hasLength(1));
+    });
+
+    test('cada uma tem o próprio cursor', () async {
+      await dataSource.savePullCursor(10);
+      await dataSource.savePullCursor(20);
+
+      expect(await dataSource.readPullCursor(), 20);
+      expect(await other.readPullCursor(), isNull);
+    });
+  });
+
   test('ponto de atividade inexistente é recusado', () async {
     await expectLater(
-      dataSource.addPoints([point(0, activityId: 'inexistente')]),
-      throwsA(isA<DatabaseException>()),
+      dataSource.addPoints([point(0, activityId: 'inexistente')], at: later),
+      throwsStateError,
     );
   });
 
-  test('marcar como sincronizada tira a atividade dos pendentes', () async {
-    await dataSource.saveActivity(activity(id: 'a1'));
-    await dataSource.saveActivity(
-      activity(id: 'a2', syncStatus: SyncStatus.synced),
-    );
-
-    final pending = await dataSource.listPendingSync();
-    expect(pending.map((a) => a.activityId), ['a1']);
-
-    final syncedAt = DateTime(2026, 11, 21, 9);
-    await dataSource.markSynced('a1', at: syncedAt);
+  test('sincronizar não altera a data da última mudança', () async {
+    await saveSynced();
 
     expect(await dataSource.listPendingSync(), isEmpty);
     final synced = await dataSource.findActivity('a1');
     expect(synced?.syncStatus, SyncStatus.synced);
-    expect(synced?.updatedAt, syncedAt);
+    expect(synced?.syncedAt, later);
+    expect(synced?.updatedAt, activity().updatedAt);
   });
 
-  test('apagar a atividade apaga os pontos', () async {
+  test('atividade editada durante o envio continua pendente', () async {
     await dataSource.saveActivity(activity());
-    await dataSource.addPoints([point(0), point(1)]);
+    final sent = (await dataSource.listPendingSync()).single;
 
-    await dataSource.deleteActivity('a1');
+    await dataSource.saveActivity(activity(title: 'Corrida moderada'));
+    await dataSource.markSynced(sent, at: later);
+
+    final pending = (await dataSource.listPendingSync()).single;
+    expect(pending.title, 'Corrida moderada');
+    expect(pending.syncedAt, isNull);
+  });
+
+  test('editar volta para pendente e mantém o que já foi enviado', () async {
+    await dataSource.saveActivity(activity());
+    await dataSource.addPoints([point(0), point(1)], at: later);
+    await dataSource.markPointsSynced('a1', points(2), after: null);
+    await dataSource.markSynced(
+      (await dataSource.findActivity('a1'))!,
+      at: later,
+    );
+
+    // A cópia da UI é de antes da sincronização.
+    await dataSource.saveActivity(
+      activity(title: 'Corrida moderada', syncStatus: SyncStatus.synced),
+    );
+
+    final edited = (await dataSource.listPendingSync()).single;
+    expect(edited.title, 'Corrida moderada');
+    expect(edited.syncedAt, later);
+    expect(edited.syncedSequence, 1);
+  });
+
+  test('edição avança a versão mesmo com o relógio atrasado', () async {
+    await dataSource.saveActivity(activity(updatedAt: later));
+
+    await dataSource.saveActivity(
+      activity(updatedAt: later.subtract(const Duration(hours: 1))),
+    );
+
+    final edited = await dataSource.findActivity('a1');
+    expect(edited?.updatedAt, later.add(const Duration(milliseconds: 1)));
+  });
+
+  test('receber pontos volta a atividade para pendente', () async {
+    await saveSynced();
+
+    await dataSource.addPoints([point(0)], at: later);
+
+    final pending = (await dataSource.listPendingSync()).single;
+    expect(pending.updatedAt, later);
+  });
+
+  test('ponto atrasado volta para a fila de envio', () async {
+    await dataSource.saveActivity(activity());
+    await dataSource.addPoints([point(0), point(2)], at: later);
+    await dataSource.markPointsSynced('a1', [point(0), point(2)], after: null);
+
+    await dataSource.addPoints([point(1)], at: later);
+
+    final pending = (await dataSource.listPendingSync()).single;
+    expect(pending.syncedSequence, 0);
+  });
+
+  test('ponto que entra durante o envio não é dado como enviado', () async {
+    await dataSource.saveActivity(activity());
+    await dataSource.addPoints([point(0), point(2)], at: later);
+    final sent = await dataSource.listPoints('a1');
+
+    await dataSource.addPoints([point(1)], at: later);
+
+    expect(await dataSource.markPointsSynced('a1', sent, after: null), isFalse);
+    expect((await dataSource.findActivity('a1'))?.syncedSequence, isNull);
+  });
+
+  test('excluída some das listas mas continua pendente', () async {
+    await dataSource.saveActivity(activity());
+    await dataSource.addPoints([point(0), point(1)], at: later);
+
+    final deletedAt = later.add(const Duration(minutes: 1));
+    await dataSource.deleteActivity('a1', at: deletedAt);
 
     expect(await dataSource.findActivity('a1'), isNull);
+    expect(await dataSource.listActivities(), isEmpty);
     expect(await dataSource.listPoints('a1'), isEmpty);
+    final pending = (await dataSource.listPendingSync()).single;
+    expect(pending.deletedAt, deletedAt);
+    expect(pending.updatedAt, deletedAt);
+    await expectLater(
+      dataSource.addPoints([point(2)], at: deletedAt),
+      throwsStateError,
+    );
+  });
+
+  test('só apaga de vez, com os pontos, o que foi excluído', () async {
+    await dataSource.saveActivity(activity());
+    await dataSource.addPoints([point(0), point(1)], at: later);
+
+    await dataSource.purgeDeleted((await dataSource.findActivity('a1'))!);
+    expect(await dataSource.findActivity('a1'), isNotNull);
+
+    await dataSource.deleteActivity('a1', at: later);
+    await dataSource.purgeDeleted((await dataSource.listPendingSync()).single);
+
+    expect(await dataSource.findForSync('a1'), isNull);
+    expect(await db.query('activity_points'), isEmpty);
   });
 }

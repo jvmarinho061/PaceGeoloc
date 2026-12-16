@@ -19,6 +19,7 @@ void main() {
   test('atividade com campos opcionais volta igual do map', () {
     final entity = ActivityEntity(
       activityId: 'a2',
+      userId: 'u1',
       title: 'Corrida longa',
       distanceInMeters: 6100,
       durationInSeconds: 2040,
@@ -32,17 +33,24 @@ void main() {
       status: 'finished',
       syncStatus: SyncStatus.synced,
       updatedAt: DateTime(2026, 11, 20, 8),
+      syncedAt: DateTime(2026, 11, 20, 9),
+      syncedSequence: 120,
+      deletedAt: DateTime(2026, 11, 20, 10),
     );
     final restored = ActivityEntity.fromMap(entity.toMap());
 
     expect(restored.toMap(), entity.toMap());
     expect(restored.finishedAt, DateTime(2026, 11, 20, 7, 34));
     expect(restored.syncStatus, SyncStatus.synced);
+    expect(restored.userId, 'u1');
+    expect(restored.syncedSequence, 120);
+    expect(restored.isDeleted, isTrue);
   });
 
   test('atividade nova fica pendente de sincronização', () {
     final entity = ActivityEntity(
       activityId: 'a3',
+      userId: 'u1',
       title: 'Corrida',
       distanceInMeters: 0,
       durationInSeconds: 0,
