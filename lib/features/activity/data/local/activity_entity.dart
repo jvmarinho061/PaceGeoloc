@@ -3,6 +3,7 @@ import 'sync_status.dart';
 class ActivityEntity {
   const ActivityEntity({
     required this.activityId,
+    required this.userId,
     required this.title,
     required this.distanceInMeters,
     required this.durationInSeconds,
@@ -16,11 +17,15 @@ class ActivityEntity {
     required this.status,
     this.syncStatus = SyncStatus.pending,
     required this.updatedAt,
+    this.syncedAt,
+    this.syncedSequence,
+    this.deletedAt,
   });
 
   factory ActivityEntity.fromMap(Map<String, Object?> map) {
     return ActivityEntity(
       activityId: map[colActivityId]! as String,
+      userId: map[colUserId]! as String,
       title: map[colTitle]! as String,
       distanceInMeters: (map[colDistanceInMeters]! as num).toDouble(),
       durationInSeconds: map[colDurationInSeconds]! as int,
@@ -34,11 +39,15 @@ class ActivityEntity {
       status: map[colStatus]! as String,
       syncStatus: SyncStatus.fromName(map[colSyncStatus]! as String),
       updatedAt: _readDate(map[colUpdatedAt])!,
+      syncedAt: _readDate(map[colSyncedAt]),
+      syncedSequence: map[colSyncedSequence] as int?,
+      deletedAt: _readDate(map[colDeletedAt]),
     );
   }
 
   static const table = 'activities';
   static const colActivityId = 'activity_id';
+  static const colUserId = 'user_id';
   static const colTitle = 'title';
   static const colDistanceInMeters = 'distance_in_meters';
   static const colDurationInSeconds = 'duration_in_seconds';
@@ -52,8 +61,14 @@ class ActivityEntity {
   static const colStatus = 'status';
   static const colSyncStatus = 'sync_status';
   static const colUpdatedAt = 'updated_at';
+  static const colSyncedAt = 'synced_at';
+  static const colSyncedSequence = 'synced_sequence';
+  static const colDeletedAt = 'deleted_at';
 
   final String activityId;
+
+  // Dono da atividade: o id da conta em que ela foi gravada.
+  final String userId;
   final String title;
   final double distanceInMeters;
   final int durationInSeconds;
@@ -74,10 +89,23 @@ class ActivityEntity {
   // Estado da atividade.
   final String status;
   final SyncStatus syncStatus;
+
+  // Última mudança nos dados. Também é a versão usada para resolver conflitos,
+  // então sincronizar não altera este campo.
   final DateTime updatedAt;
+  final DateTime? syncedAt;
+
+  // Sequência do último ponto que o servidor já confirmou.
+  final int? syncedSequence;
+
+  // Preenchido quando a atividade foi excluída mas o servidor ainda não sabe.
+  final DateTime? deletedAt;
+
+  bool get isDeleted => deletedAt != null;
 
   Map<String, Object?> toMap() => {
     colActivityId: activityId,
+    colUserId: userId,
     colTitle: title,
     colDistanceInMeters: distanceInMeters,
     colDurationInSeconds: durationInSeconds,
@@ -91,6 +119,9 @@ class ActivityEntity {
     colStatus: status,
     colSyncStatus: syncStatus.name,
     colUpdatedAt: updatedAt.millisecondsSinceEpoch,
+    colSyncedAt: syncedAt?.millisecondsSinceEpoch,
+    colSyncedSequence: syncedSequence,
+    colDeletedAt: deletedAt?.millisecondsSinceEpoch,
   };
 }
 
