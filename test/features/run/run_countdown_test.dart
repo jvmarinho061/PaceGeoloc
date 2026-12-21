@@ -64,6 +64,22 @@ void main() {
     expect(find.byType(RunCountdownPage), findsNothing);
   });
 
+  testWidgets('a seta da corrida volta à home', (tester) async {
+    await pumpHome(tester);
+    expect(find.byTooltip('Voltar'), findsNothing);
+
+    await startCountdown(tester);
+    await tester.pump(RunCountdownPage.duration);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RunPage), findsNothing);
+    expect(find.text('Olá, Marina.'), findsOneWidget);
+    expect(find.byTooltip('Voltar'), findsNothing);
+  });
+
   testWidgets('cabe em uma tela estreita com texto ampliado', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.35;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

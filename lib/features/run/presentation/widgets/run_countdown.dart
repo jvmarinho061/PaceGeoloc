@@ -21,8 +21,9 @@ const _numberDuration = Duration(milliseconds: 180);
 
 class _RunCountdownState extends State<RunCountdown>
     with SingleTickerProviderStateMixin {
-  static const _ringSize = 168.0;
-  static const _numberBoxSize = 104.0;
+  static const _ringGap = 28.0;
+  static const _numberBoxSize = 25.0;
+  static const _ringSize = _numberBoxSize + _ringGap * 2;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,

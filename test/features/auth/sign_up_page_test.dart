@@ -172,6 +172,18 @@ void main() {
     expect(find.text('Criar conta'), findsOneWidget);
   });
 
+  testWidgets('volta ao login pela seta', (tester) async {
+    await pumpSignUp(tester);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(SignUpPage), findsNothing);
+    // O login é a primeira página, então não tem para onde voltar.
+    expect(find.byTooltip('Voltar'), findsNothing);
+  });
+
   testWidgets('volta ao login', (tester) async {
     await pumpSignUp(tester);
 
