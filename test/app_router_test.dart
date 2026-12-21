@@ -47,4 +47,15 @@ void main() {
       expect(redirectForSession(signedIn, tab), isNull, reason: tab);
     }
   });
+
+  test('protege a contagem e a corrida quando não há sessão', () {
+    for (final route in [AppRoutes.runCountdown, AppRoutes.run]) {
+      expect(
+        redirectForSession(signedOut, route),
+        AppRoutes.login,
+        reason: route,
+      );
+      expect(redirectForSession(signedIn, route), isNull, reason: route);
+    }
+  });
 }
