@@ -9,9 +9,14 @@ import 'weekly_progress_card.dart';
 import 'weekly_stats_section.dart';
 
 class HomeContent extends StatelessWidget {
-  const HomeContent({super.key, required this.summary});
+  const HomeContent({
+    super.key,
+    required this.summary,
+    required this.onRunPressed,
+  });
 
   final HomeSummary summary;
+  final VoidCallback onRunPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,11 @@ class HomeContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 20,
         children: [
-          HomeHeader(runnerName: summary.runnerName, today: summary.today),
+          HomeHeader(
+            runnerName: summary.runnerName,
+            today: summary.today,
+            onRunPressed: onRunPressed,
+          ),
           WeeklyProgressCard(week: summary.week, today: summary.today),
           WeeklyStatsSection(week: summary.week),
           MonthlyGoalCard(goal: summary.monthlyGoal, month: summary.today),

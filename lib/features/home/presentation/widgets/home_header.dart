@@ -1,16 +1,23 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/formatters/date_formatter.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/pace_wordmark.dart';
 
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, required this.runnerName, required this.today});
+  const HomeHeader({
+    super.key,
+    required this.runnerName,
+    required this.today,
+    required this.onRunPressed,
+  });
 
   final String runnerName;
   final DateTime today;
+  final VoidCallback onRunPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +34,7 @@ class HomeHeader extends StatelessWidget {
           spacing: 12,
           children: [
             Expanded(child: _Greeting(runnerName: runnerName)),
-            const _RunButton(),
+            _RunButton(onPressed: onRunPressed),
           ],
         ),
       ],
@@ -59,23 +66,31 @@ class _Greeting extends StatelessWidget {
 }
 
 class _RunButton extends StatelessWidget {
-  const _RunButton();
+  const _RunButton({required this.onPressed});
+
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.accent,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 6,
-        children: [
-          AppIcon(AppIcons.play),
-          Text('Correr', style: AppTextStyles.button),
-        ],
+    final borderRadius = BorderRadius.circular(AppRadius.md);
+
+    return Material(
+      color: AppColors.accent,
+      borderRadius: borderRadius,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: borderRadius,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              AppIcon(AppIcons.play),
+              Text('Correr', style: AppTextStyles.button),
+            ],
+          ),
+        ),
       ),
     );
   }
