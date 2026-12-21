@@ -12,10 +12,13 @@ import 'features/auth/presentation/sign_up_page.dart';
 import 'features/goals/presentation/goals_page.dart';
 import 'features/home/presentation/home_page.dart';
 import 'features/profile/presentation/profile_page.dart';
+import 'features/run/presentation/run_countdown_page.dart';
+import 'features/run/presentation/run_page.dart';
 
 export 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final session = ValueNotifier<AsyncValue<AuthUser?>>(const AsyncLoading());
   ref.listen(
     authSessionProvider,
@@ -24,6 +27,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     refreshListenable: session,
     redirect: (_, state) =>
         redirectForSession(session.value, state.matchedLocation),
@@ -44,6 +48,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               routes: [GoRoute(path: path, builder: (_, _) => page)],
             ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.runCountdown,
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (_, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          opaque: false,
+          transitionDuration: const Duration(milliseconds: 180),
+          reverseTransitionDuration: const Duration(milliseconds: 150),
+          transitionsBuilder: _fadeTransition,
+          child: const RunCountdownPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.run,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const RunPage(),
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -69,6 +90,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
+
+Widget _fadeTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  return FadeTransition(opacity: animation, child: child);
+}
 
 String? redirectForSession(AsyncValue<AuthUser?> session, String location) {
   if (!session.hasValue && !session.hasError) return AppRoutes.loading;

@@ -6,6 +6,9 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const signUp = '$login/$signUpSegment';
   static const loading = '/carregando';
+  static const run = '/correr';
+  static const runCountdown = '$run/$runCountdownSegment';
 
   static const signUpSegment = 'cadastro';
+  static const runCountdownSegment = 'contagem';
 }

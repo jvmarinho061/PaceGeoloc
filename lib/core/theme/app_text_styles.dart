@@ -37,6 +37,13 @@ abstract final class AppTextStyles {
     letterSpacing: -0.35,
     color: AppColors.textPrimary,
   );
+  static const countdown = TextStyle(
+    fontSize: 72,
+    height: 1,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -3,
+    color: AppColors.textPrimary,
+  );
   static const metric = TextStyle(
     fontSize: 23,
     height: 27 / 23,
