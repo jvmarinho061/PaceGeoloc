@@ -39,6 +39,8 @@
 	<string>1018900970679-hvo4if3ts38dhcmrrlnf7cep7u5fjug7.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>O Pace usa sua localização para medir a distância, o ritmo e o percurso das suas corridas.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

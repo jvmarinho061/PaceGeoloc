@@ -1,0 +1,225 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:project/app.dart';
+import 'package:project/app_router.dart';
+import 'package:project/features/auth/auth_providers.dart';
+import 'package:project/features/auth/domain/auth_user.dart';
+import 'package:project/features/run/domain/gps_signal.dart';
+import 'package:project/features/run/presentation/map/run_map.dart';
+import 'package:project/features/run/presentation/run_page.dart';
+import 'package:project/features/run/run_providers.dart';
+
+import 'fake_location_repository.dart';
+import 'run_fixtures.dart';
+
+void main() {
+  late FakeLocationRepository location;
+  late DateTime now;
+
+  setUp(() {
+    location = FakeLocationRepository();
+    now = runStart;
+  });
+
+  Future<void> pumpRun(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    RunMapBuilder? mapBuilder,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWithValue(
+            const AsyncData(AuthUser(id: 'marina')),
+          ),
+          locationRepositoryProvider.overrideWithValue(location),
+          clockProvider.overrideWithValue(() => now),
+          if (mapBuilder != null)
+            runMapBuilderProvider.overrideWithValue(mapBuilder),
+        ],
+        child: const PaceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(PaceApp)))
+        .read(appRouterProvider)
+        .push(AppRoutes.run);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> advanceTo(WidgetTester tester, int seconds) async {
+    now = runStart.add(Duration(seconds: seconds));
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> emit(WidgetTester tester, GpsSignal signal) async {
+    location.emit(signal);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  // 2,48 km em trechos de 10 s, o ritmo do design.
+  Future<void> runDesignDistance(WidgetTester tester) async {
+    for (var step = 0; step <= 80; step++) {
+      location.emit(GpsLocated(pointAt(meters: step * 31, seconds: step * 10)));
+    }
+    await tester.pump();
+    await advanceTo(tester, 848);
+  }
+
+  testWidgets('começa zerada e buscando o GPS', (tester) async {
+    await pumpRun(tester);
+
+    for (final text in [
+      'Corrida em andamento',
+      'BUSCANDO GPS',
+      'SEU PERCURSO',
+      '0,00',
+      '--',
+      '00:00',
+      'Pausar',
+      'Encerrar',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
+
+  testWidgets('mostra os valores do design a partir do GPS', (tester) async {
+    await pumpRun(tester);
+    await runDesignDistance(tester);
+
+    for (final text in ['GPS ATIVO', '2,48', '5:41', '14:08']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
+
+  testWidgets('pausar congela os valores e retomar continua', (tester) async {
+    await pumpRun(tester);
+    await runDesignDistance(tester);
+
+    await tap(tester, 'Pausar');
+    await advanceTo(tester, 2000);
+    await emit(tester, GpsLocated(pointAt(meters: 9000, seconds: 2000)));
+    expect(find.text('Corrida pausada'), findsOneWidget);
+    expect(find.text('2,48'), findsOneWidget);
+    expect(find.text('14:08'), findsOneWidget);
+
+    await tap(tester, 'Retomar');
+    await advanceTo(tester, 2010);
+    expect(find.text('14:18'), findsOneWidget);
+    expect(find.text('2,48'), findsOneWidget);
+  });
+
+  testWidgets('o selo pede a permissão de novo', (tester) async {
+    await pumpRun(tester);
+    await emit(tester, const GpsUnavailable(GpsIssue.permissionDenied));
+
+    await tap(tester, 'SEM PERMISSÃO');
+
+    expect(location.watchCount, 2);
+    expect(location.openedSettings, isEmpty);
+  });
+
+  testWidgets('o selo abre as configurações e tenta de novo na volta', (
+    tester,
+  ) async {
+    void resume() {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    await pumpRun(tester);
+    await emit(tester, const GpsUnavailable(GpsIssue.serviceDisabled));
+
+    // O diálogo de permissão também retoma o app: isso não repete a pergunta.
+    resume();
+    expect(location.watchCount, 1);
+
+    await tap(tester, 'GPS DESLIGADO');
+    expect(location.openedSettings, [GpsIssue.serviceDisabled]);
+
+    resume();
+    await tester.pump();
+    expect(location.watchCount, 2);
+  });
+
+  testWidgets('encerrar pede confirmação e solta o GPS', (tester) async {
+    await pumpRun(tester);
+
+    await tap(tester, 'Encerrar');
+    await tap(tester, 'Cancelar');
+    expect(find.byType(RunPage), findsOneWidget);
+    expect(location.isWatched, isTrue);
+
+    await tap(tester, 'Encerrar');
+    await tap(tester, 'Encerrar corrida');
+    expect(find.byType(RunPage), findsNothing);
+    expect(find.text('Olá, Marina.'), findsOneWidget);
+    expect(location.isWatched, isFalse);
+  });
+
+  testWidgets('o voltar do sistema também pede confirmação', (tester) async {
+    await pumpRun(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Encerrar a corrida?'), findsOneWidget);
+    expect(find.byType(RunPage), findsOneWidget);
+  });
+
+  testWidgets('entrega o percurso e a câmera a qualquer mapa', (tester) async {
+    late RunMapData data;
+    await pumpRun(
+      tester,
+      mapBuilder: (value) {
+        data = value;
+        return const SizedBox.expand();
+      },
+    );
+    expect(data.currentPosition, isNull);
+
+    final point = pointAt(meters: 0, seconds: 0);
+    await emit(tester, GpsLocated(point));
+    expect(data.currentPosition, point);
+    expect(data.segments, [
+      [point],
+    ]);
+
+    data.onFollowingChanged(false);
+    await tester.pump();
+    expect(data.isFollowing, isFalse);
+
+    await tester.tap(find.byTooltip('Centralizar localização'));
+    await tester.pump();
+    expect(data.isFollowing, isTrue);
+  });
+
+  for (final scale in [1.0, 1.35]) {
+    testWidgets('cabe em uma tela estreita com texto a $scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpRun(tester, size: const Size(320, 568));
+      await advanceTo(tester, 3723);
+      await emit(tester, const GpsUnavailable(GpsIssue.serviceDisabled));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('1:02:03'), findsOneWidget);
+    });
+  }
+}
