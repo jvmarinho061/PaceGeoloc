@@ -6,8 +6,11 @@ import 'package:project/app_router.dart';
 import 'package:project/features/auth/auth_providers.dart';
 import 'package:project/features/auth/domain/auth_user.dart';
 import 'package:project/features/run/domain/gps_signal.dart';
+import 'package:project/features/run/presentation/map/mock_run_map.dart';
 import 'package:project/features/run/presentation/map/run_map.dart';
 import 'package:project/features/run/presentation/run_page.dart';
+import 'package:project/features/run/presentation/widgets/run_controls.dart';
+import 'package:project/features/run/presentation/widgets/run_header.dart';
 import 'package:project/features/run/run_providers.dart';
 
 import 'fake_location_repository.dart';
@@ -39,8 +42,10 @@ void main() {
           ),
           locationRepositoryProvider.overrideWithValue(location),
           clockProvider.overrideWithValue(() => now),
-          if (mapBuilder != null)
-            runMapBuilderProvider.overrideWithValue(mapBuilder),
+          // O mapa real depende do SDK nativo e tem os próprios testes.
+          runMapBuilderProvider.overrideWithValue(
+            mapBuilder ?? (data) => MockRunMap(data: data),
+          ),
         ],
         child: const PaceApp(),
       ),
@@ -207,6 +212,46 @@ void main() {
     await tester.tap(find.byTooltip('Centralizar localização'));
     await tester.pump();
     expect(data.isFollowing, isTrue);
+  });
+
+  testWidgets('só o percurso e a posição reconstroem o mapa', (tester) async {
+    var builds = 0;
+    await pumpRun(
+      tester,
+      mapBuilder: (_) {
+        builds++;
+        return const SizedBox.expand();
+      },
+    );
+    await emit(tester, GpsLocated(pointAt(meters: 0, seconds: 0)));
+    builds = 0;
+
+    for (var second = 1; second <= 5; second++) {
+      await advanceTo(tester, second);
+    }
+    expect(find.text('00:05'), findsOneWidget);
+    await tap(tester, 'Pausar');
+    await tap(tester, 'Retomar');
+    expect(builds, 1, reason: 'retomar abre um trecho novo');
+
+    await emit(tester, GpsLocated(pointAt(meters: 10, seconds: 6)));
+    expect(builds, 2);
+  });
+
+  testWidgets('uma posição nova não reconstrói o cabeçalho nem os botões', (
+    tester,
+  ) async {
+    await pumpRun(tester);
+    await emit(tester, GpsLocated(pointAt(meters: 0, seconds: 0)));
+    final header = tester.widget(find.byType(RunHeader));
+    final controls = tester.widget(find.byType(RunControls));
+
+    await emit(tester, GpsLocated(pointAt(meters: 20, seconds: 5)));
+    await advanceTo(tester, 6);
+
+    expect(find.text('0,02'), findsOneWidget);
+    expect(tester.widget(find.byType(RunHeader)), same(header));
+    expect(tester.widget(find.byType(RunControls)), same(controls));
   });
 
   for (final scale in [1.0, 1.35]) {
