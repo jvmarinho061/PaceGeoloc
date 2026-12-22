@@ -39,6 +39,10 @@ abstract final class AppColors {
   static const statusActiveBorder = Color(0xFF394835);
 
   static const mapBackground = Color(0xFF17201D);
+  static const mapStreet = Color(0xFF32413A);
+  static const mapMainRoad = Color(0xFF3B4B43);
+  static const mapParkArea = Color(0xFF23342A);
+  static const mapWater = Color(0xFF172A2B);
   static const mapOverlay = Color(0xFF151D19);
   static const mapOverlayBorder = Color(0xFF344438);
   static const mapControl = Color(0xFF141C18);

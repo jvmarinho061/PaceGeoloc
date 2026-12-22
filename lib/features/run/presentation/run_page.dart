@@ -7,6 +7,10 @@ import '../../../core/widgets/confirmation_dialog.dart';
 import '../run_providers.dart';
 import 'run_store.dart';
 import 'widgets/run_content.dart';
+import 'widgets/run_controls.dart';
+import 'widgets/run_header.dart';
+import 'widgets/run_map_card.dart';
+import 'widgets/run_metrics.dart';
 
 class RunPage extends ConsumerStatefulWidget {
   const RunPage({super.key});
@@ -42,10 +46,14 @@ class _RunPageState extends ConsumerState<RunPage> {
     if (confirmed && mounted) context.go(AppRoutes.home);
   }
 
+  void _fixGps() => ref.read(runStoreProvider.notifier).fixGps();
+
+  void _togglePause() => ref.read(runStoreProvider.notifier).togglePause();
+
+  // A página não observa o estado: cada seção observa só o que mostra. Assim o
+  // cronômetro não reconstrói o mapa, nem o mapa reconstrói o resto.
   @override
   Widget build(BuildContext context) {
-    final store = ref.read(runStoreProvider.notifier);
-
     // Voltar descarta a corrida, então também precisa de confirmação.
     return PopScope(
       canPop: false,
@@ -55,14 +63,62 @@ class _RunPageState extends ConsumerState<RunPage> {
       child: Scaffold(
         body: SafeArea(
           child: RunContent(
-            state: ref.watch(runStoreProvider),
-            mapBuilder: ref.watch(runMapBuilderProvider),
-            onFixGps: store.fixGps,
-            onTogglePause: store.togglePause,
-            onFinish: _finish,
+            header: Consumer(builder: _buildHeader),
+            map: Consumer(builder: _buildMap),
+            metrics: Consumer(builder: _buildMetrics),
+            controls: Consumer(builder: _buildControls),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, WidgetRef ref, Widget? _) {
+    final (isPaused, gpsStatus) = ref.watch(
+      runStoreProvider.select(
+        (state) => (state.session.isPaused, state.signal.status),
+      ),
+    );
+    return RunHeader(
+      isPaused: isPaused,
+      gpsStatus: gpsStatus,
+      onFixGps: _fixGps,
+    );
+  }
+
+  Widget _buildMap(BuildContext context, WidgetRef ref, Widget? _) {
+    final (segments, currentPosition) = ref.watch(
+      runStoreProvider.select(
+        (state) => (state.session.segments, state.currentPosition),
+      ),
+    );
+    return RunMapCard(
+      mapBuilder: ref.watch(runMapBuilderProvider),
+      segments: segments,
+      currentPosition: currentPosition,
+    );
+  }
+
+  Widget _buildMetrics(BuildContext context, WidgetRef ref, Widget? _) {
+    final (distanceKm, averagePace, elapsed) = ref.watch(
+      runStoreProvider.select(
+        (state) => (state.session.distanceKm, state.averagePace, state.elapsed),
+      ),
+    );
+    return RunMetrics(
+      distanceKm: distanceKm,
+      averagePace: averagePace,
+      elapsed: elapsed,
+    );
+  }
+
+  Widget _buildControls(BuildContext context, WidgetRef ref, Widget? _) {
+    return RunControls(
+      isPaused: ref.watch(
+        runStoreProvider.select((state) => state.session.isPaused),
+      ),
+      onTogglePause: _togglePause,
+      onFinish: _finish,
     );
   }
 }
