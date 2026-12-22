@@ -67,6 +67,8 @@ Portuguese.
 | Authentication | Firebase Auth + google_sign_in |
 | Local storage | SQLite (sqflite) |
 | Sync | Cloud Firestore |
+| Maps | google_maps_flutter |
+| Location | geolocator |
 | Icons | flutter_svg |
 | Typography | Inter |
 
@@ -109,6 +111,19 @@ The app talks to the Firebase project `pacerun-c3b81`; its config files
   ```sh
   firebase deploy --only firestore:rules
   ```
+
+- **Google Maps:** the run screen needs a Maps API key, which is never
+  committed. In Google Cloud, enable billing, **Maps SDK for Android** and
+  **Maps SDK for iOS**, then put the key in two local files:
+
+  | Platform | File | Line |
+  | --- | --- | --- |
+  | Android | `android/local.properties` | `MAPS_API_KEY=your_key` |
+  | iOS | `ios/Flutter/Secrets.xcconfig` (copy `Secrets.example.xcconfig`) | `MAPS_API_KEY=your_key` |
+
+  Rebuild the app afterwards; hot reload does not pick up the key. Restrict a
+  shared test key by API. For production, use one key per platform, restricted
+  by package name and SHA-1 (Android) or bundle ID (iOS).
 
 ### Checks
 

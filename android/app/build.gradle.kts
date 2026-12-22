@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -6,6 +8,14 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val mapsApiKey: String =
+    Properties()
+        .apply {
+            val localProperties = rootProject.file("local.properties")
+            if (localProperties.exists()) localProperties.inputStream().use { load(it) }
+        }
+        .getProperty("MAPS_API_KEY", "")
 
 android {
     namespace = "com.example.project"
@@ -30,6 +40,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {
