@@ -31,4 +31,22 @@ abstract final class AppColors {
   static const googleSurface = Color(0xFF131314);
   static const googleBorder = Color(0xFF8E918F);
   static const onGoogleSurface = Color(0xFFE3E3E3);
+
+  static const textMuted = Color(0xFFBBC6BD);
+  static const metricHighlight = Color(0xFF202C24);
+  static const metricHighlightBorder = Color(0xFF3C503C);
+  static const statusActive = Color(0xFF223024);
+  static const statusActiveBorder = Color(0xFF394835);
+
+  static const mapBackground = Color(0xFF17201D);
+  static const mapOverlay = Color(0xFF151D19);
+  static const mapOverlayBorder = Color(0xFF344438);
+  static const mapControl = Color(0xFF141C18);
+  static const mapControlBorder = Color(0xFF405145);
+  static const mapRouteLabel = Color(0xFF18231C);
+  static const mapDistrict = Color(0xFF87988D);
+  static const mapPark = Color(0xFFA2B6A4);
+  static const mapPlace = Color(0xFF8B9E93);
+  static const mapScale = Color(0xFFCCD7CD);
+  static const mapScaleBar = Color(0xFFB5C3B7);
 }

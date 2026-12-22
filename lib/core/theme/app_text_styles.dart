@@ -190,4 +190,96 @@ abstract final class AppTextStyles {
     letterSpacing: 0,
     color: AppColors.onGoogleSurface,
   );
+
+  static const runTitle = TextStyle(
+    fontSize: 23,
+    height: 32 / 23,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.85,
+    color: AppColors.textPrimary,
+  );
+  static const runMetric = TextStyle(
+    fontSize: 27,
+    height: 32 / 27,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -1.1,
+    color: AppColors.textPrimary,
+  );
+  static const runMetricLabel = TextStyle(
+    fontSize: 11,
+    height: 15 / 11,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+  );
+  static const runMetricUnit = TextStyle(
+    fontSize: 10,
+    height: 13 / 10,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+  );
+  static const buttonMedium = TextStyle(
+    fontSize: 14,
+    height: 19 / 14,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.onAccent,
+  );
+  static const status = TextStyle(
+    fontSize: 9,
+    height: 13 / 9,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.7,
+    color: AppColors.accent,
+  );
+  static const mapLegend = TextStyle(
+    fontSize: 9,
+    height: 13 / 9,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.95,
+    color: AppColors.textPrimary,
+  );
+  static const mapCompass = TextStyle(
+    fontSize: 9,
+    height: 11 / 9,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textPrimary,
+  );
+  static const mapScale = TextStyle(
+    fontSize: 9,
+    height: 13 / 9,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.mapScale,
+  );
+  static const mapDistrict = TextStyle(
+    fontSize: 9,
+    height: 13 / 9,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.25,
+    color: AppColors.mapDistrict,
+  );
+  static const mapPark = TextStyle(
+    fontSize: 10,
+    height: 16 / 10,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.6,
+    color: AppColors.mapPark,
+  );
+  static const mapPlace = TextStyle(
+    fontSize: 8,
+    height: 12 / 8,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.1,
+    color: AppColors.mapPlace,
+  );
+  static const mapRouteLabel = TextStyle(
+    fontSize: 8,
+    height: 11 / 8,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.65,
+    color: AppColors.accent,
+  );
 }
