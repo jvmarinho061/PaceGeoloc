@@ -10,12 +10,12 @@ class RunHeader extends StatelessWidget {
   const RunHeader({
     super.key,
     required this.isPaused,
-    required this.signal,
+    required this.gpsStatus,
     required this.onFixGps,
   });
 
   final bool isPaused;
-  final GpsSignal signal;
+  final GpsStatus gpsStatus;
   final VoidCallback onFixGps;
 
   @override
@@ -39,7 +39,7 @@ class RunHeader extends StatelessWidget {
             ],
           ),
         ),
-        GpsStatusBadge(signal: signal, onFix: onFixGps),
+        GpsStatusBadge(status: gpsStatus, onFix: onFixGps),
       ],
     );
   }

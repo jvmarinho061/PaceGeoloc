@@ -1,33 +1,23 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/app_spacing.dart';
-import '../map/run_map.dart';
-import '../run_state.dart';
-import 'run_controls.dart';
-import 'run_header.dart';
-import 'run_map_card.dart';
-import 'run_metrics.dart';
 
 class RunContent extends StatelessWidget {
   const RunContent({
     super.key,
-    required this.state,
-    required this.mapBuilder,
-    required this.onFixGps,
-    required this.onTogglePause,
-    required this.onFinish,
+    required this.header,
+    required this.map,
+    required this.metrics,
+    required this.controls,
   });
 
-  final RunState state;
-  final RunMapBuilder mapBuilder;
-  final VoidCallback onFixGps;
-  final VoidCallback onTogglePause;
-  final VoidCallback onFinish;
+  final Widget header;
+  final Widget map;
+  final Widget metrics;
+  final Widget controls;
 
   @override
   Widget build(BuildContext context) {
-    final session = state.session;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppInsets.pageHorizontal,
@@ -37,31 +27,14 @@ class RunContent extends StatelessWidget {
       ),
       child: Column(
         children: [
-          RunHeader(
-            isPaused: session.isPaused,
-            signal: state.signal,
-            onFixGps: onFixGps,
-          ),
+          header,
           const SizedBox(height: AppSpacing.md),
-          Expanded(
-            child: RunMapCard(
-              mapBuilder: mapBuilder,
-              segments: session.segments,
-              currentPosition: state.currentPosition,
-            ),
-          ),
+          // O cronômetro repinta as métricas a cada segundo, sem repintar o mapa.
+          Expanded(child: RepaintBoundary(child: map)),
           const SizedBox(height: 14),
-          RunMetrics(
-            distanceKm: session.distanceKm,
-            averagePace: state.averagePace,
-            elapsed: state.elapsed,
-          ),
+          metrics,
           const SizedBox(height: 15),
-          RunControls(
-            isPaused: session.isPaused,
-            onTogglePause: onTogglePause,
-            onFinish: onFinish,
-          ),
+          controls,
         ],
       ),
     );
