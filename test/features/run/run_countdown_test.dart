@@ -9,6 +9,9 @@ import 'package:project/features/home/home_providers.dart';
 import 'package:project/features/home/presentation/home_page.dart';
 import 'package:project/features/run/presentation/run_countdown_page.dart';
 import 'package:project/features/run/presentation/run_page.dart';
+import 'package:project/features/run/run_providers.dart';
+
+import 'fake_location_repository.dart';
 
 void main() {
   Future<void> pumpHome(
@@ -27,6 +30,9 @@ void main() {
           ),
           authSessionProvider.overrideWithValue(
             const AsyncData(AuthUser(id: 'marina')),
+          ),
+          locationRepositoryProvider.overrideWithValue(
+            FakeLocationRepository(),
           ),
         ],
         child: const PaceApp(),
@@ -64,7 +70,9 @@ void main() {
     expect(find.byType(RunCountdownPage), findsNothing);
   });
 
-  testWidgets('a seta da corrida volta à home', (tester) async {
+  testWidgets('a seta da corrida volta à home depois de confirmar', (
+    tester,
+  ) async {
     await pumpHome(tester);
     expect(find.byTooltip('Voltar'), findsNothing);
 
@@ -73,6 +81,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RunPage), findsOneWidget);
+
+    await tester.tap(find.text('Encerrar corrida'));
     await tester.pumpAndSettle();
 
     expect(find.byType(RunPage), findsNothing);

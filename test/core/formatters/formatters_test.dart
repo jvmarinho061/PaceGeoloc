@@ -16,6 +16,24 @@ void main() {
     expect(RunFormatter.minutes(const Duration(minutes: 65)), '1h 05');
   });
 
+  test('formata a distância da corrida sempre com duas casas', () {
+    expect(RunFormatter.preciseKilometers(0), '0,00');
+    expect(RunFormatter.preciseKilometers(2.481), '2,48');
+    expect(RunFormatter.preciseKilometers(10), '10,00');
+  });
+
+  test('formata o cronômetro com e sem horas', () {
+    expect(RunFormatter.stopwatch(Duration.zero), '00:00');
+    expect(
+      RunFormatter.stopwatch(const Duration(minutes: 14, seconds: 8)),
+      '14:08',
+    );
+    expect(
+      RunFormatter.stopwatch(const Duration(hours: 1, minutes: 2, seconds: 3)),
+      '1:02:03',
+    );
+  });
+
   test('formata período dentro do mês e entre meses', () {
     expect(
       DateFormatter.period(DateTime(2026, 11, 16), DateTime(2026, 11, 22)),
