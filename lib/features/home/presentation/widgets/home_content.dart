@@ -12,10 +12,12 @@ class HomeContent extends StatelessWidget {
   const HomeContent({
     super.key,
     required this.summary,
+    required this.runnerName,
     required this.onRunPressed,
   });
 
   final HomeSummary summary;
+  final String runnerName;
   final VoidCallback onRunPressed;
 
   @override
@@ -29,7 +31,7 @@ class HomeContent extends StatelessWidget {
         spacing: 20,
         children: [
           HomeHeader(
-            runnerName: summary.runnerName,
+            runnerName: runnerName,
             today: summary.today,
             onRunPressed: onRunPressed,
           ),

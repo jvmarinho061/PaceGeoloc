@@ -15,8 +15,9 @@ class FirebaseAuthDataSource implements AuthDataSource {
   // O google_sign_in exige uma única inicialização antes de qualquer chamada.
   Future<void>? _googleInitialization;
 
+  // userChanges também emite quando o displayName é atualizado no cadastro.
   @override
-  Stream<AuthUserDto?> authStateChanges() => _auth.authStateChanges().map(
+  Stream<AuthUserDto?> authStateChanges() => _auth.userChanges().map(
     (user) => user == null
         ? null
         : AuthUserDto(

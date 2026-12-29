@@ -17,7 +17,6 @@ class LocalHomeRepository implements HomeRepository {
     final activities = await _activities.listActivities();
 
     return HomeSummary(
-      runnerName: sample.runnerName,
       today: clock(),
       week: sample.week,
       monthlyGoal: sample.monthlyGoal,

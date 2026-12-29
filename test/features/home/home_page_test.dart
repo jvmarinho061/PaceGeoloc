@@ -27,6 +27,7 @@ void main() {
     WidgetTester tester,
     HomeRepository repository, {
     Size size = const Size(390, 844),
+    AuthUser user = const AuthUser(id: 'marina', name: 'Marina'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -36,9 +37,7 @@ void main() {
       ProviderScope(
         overrides: [
           homeRepositoryProvider.overrideWithValue(repository),
-          authSessionProvider.overrideWithValue(
-            const AsyncData(AuthUser(id: 'marina')),
-          ),
+          authSessionProvider.overrideWithValue(AsyncData(user)),
         ],
         child: const PaceApp(),
       ),
@@ -90,7 +89,6 @@ void main() {
       tester,
       _FakeHomeRepository(
         () async => HomeSummary(
-          runnerName: 'Ana',
           today: today,
           week: WeeklyProgress(startDate: today, targetKm: 10, runs: const []),
           monthlyGoal: const DistanceGoal(completedKm: 0, targetKm: 40),
@@ -101,6 +99,22 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('--'), findsOneWidget);
     expect(find.text('Última corrida'), findsNothing);
+  });
+
+  testWidgets('sem nome, usa a parte antes do @ do e-mail', (tester) async {
+    await pumpHome(
+      tester,
+      sample,
+      user: const AuthUser(id: 'ana', email: 'ana@exemplo.com'),
+    );
+
+    expect(find.text('Olá, ana.'), findsOneWidget);
+  });
+
+  testWidgets('sem nome nem e-mail, usa um nome genérico', (tester) async {
+    await pumpHome(tester, sample, user: const AuthUser(id: 'ana'));
+
+    expect(find.text('Olá, corredor.'), findsOneWidget);
   });
 
   testWidgets('permite tentar novamente depois de um erro', (tester) async {

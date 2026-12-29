@@ -37,7 +37,6 @@ class InMemoryHomeRepository implements HomeRepository {
     ];
 
     return HomeSummary(
-      runnerName: 'Marina',
       today: DateTime(2026, 11, 21),
       week: WeeklyProgress(
         startDate: DateTime(2026, 11, 16),

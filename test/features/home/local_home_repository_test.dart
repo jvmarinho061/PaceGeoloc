@@ -68,13 +68,12 @@ void main() {
     expect(summary.lastRun, isNull);
   });
 
-  test('semana, meta e nome continuam vindo dos dados de exemplo', () async {
+  test('semana e meta continuam vindo dos dados de exemplo', () async {
     await local.saveActivity(activity(id: 'a1'));
 
     final summary = await repository().fetchSummary();
     final sample = await const InMemoryHomeRepository().fetchSummary();
 
-    expect(summary.runnerName, sample.runnerName);
     expect(summary.week.targetKm, sample.week.targetKm);
     expect(summary.week.runs, hasLength(sample.week.runs.length));
     expect(summary.monthlyGoal.targetKm, sample.monthlyGoal.targetKm);

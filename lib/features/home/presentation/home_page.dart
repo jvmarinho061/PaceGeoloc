@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app_routes.dart';
+import '../../auth/auth_providers.dart';
+import '../../auth/domain/auth_user.dart';
 import '../home_providers.dart';
 import 'widgets/home_content.dart';
 import 'widgets/home_error.dart';
@@ -13,6 +15,7 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(homeSummaryProvider);
+    final runnerName = _runnerName(ref.watch(authSessionProvider).value);
 
     return Scaffold(
       body: SafeArea(
@@ -20,6 +23,7 @@ class HomePage extends ConsumerWidget {
         child: summary.when(
           data: (summary) => HomeContent(
             summary: summary,
+            runnerName: runnerName,
             onRunPressed: () => context.push(AppRoutes.runCountdown),
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -28,5 +32,18 @@ class HomePage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  static String _runnerName(AuthUser? user) {
+    final name = user?.name?.trim();
+    if (name != null && name.isNotEmpty) return name;
+
+    final email = user?.email?.trim();
+    if (email != null && email.isNotEmpty) {
+      final localPart = email.split('@').first.trim();
+      if (localPart.isNotEmpty) return localPart;
+    }
+
+    return 'corredor';
   }
 }
