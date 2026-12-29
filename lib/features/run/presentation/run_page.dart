@@ -1,9 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app_routes.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
+import '../../activity/activity_providers.dart';
+import '../../activity/data/local/activity_entity.dart';
+import '../../activity/data/local/activity_point_entity.dart';
+import '../../auth/auth_providers.dart';
+import '../../home/home_providers.dart';
+import '../domain/run_summary.dart';
 import '../run_providers.dart';
 import 'run_store.dart';
 import 'widgets/run_content.dart';
@@ -40,10 +48,78 @@ class _RunPageState extends ConsumerState<RunPage> {
     final confirmed = await ConfirmationDialog.show(
       context,
       title: 'Encerrar a corrida?',
-      message: 'Esta corrida ainda não será salva no seu histórico.',
+      message: 'A corrida será salva no seu histórico.',
       confirmLabel: 'Encerrar corrida',
     );
-    if (confirmed && mounted) context.go(AppRoutes.home);
+    if (!confirmed || !mounted) return;
+
+    final saved = await _saveRun();
+    if (!mounted) return;
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível salvar: entre na sua conta.'),
+        ),
+      );
+    }
+    ref.invalidate(homeSummaryProvider);
+    context.go(AppRoutes.home);
+  }
+
+  Future<bool> _saveRun() async {
+    final userId = ref.read(authSessionProvider).value?.id;
+    final local = ref.read(activityLocalDataSourceProvider);
+    final sync = ref.read(activitySyncProvider);
+    if (userId == null || local == null) return false;
+
+    final summary = ref.read(runStoreProvider.notifier).summary();
+    final now = ref.read(clockProvider)();
+    final activityId = '${userId}_${summary.startedAt.millisecondsSinceEpoch}';
+
+    await local.saveActivity(
+      ActivityEntity(
+        activityId: activityId,
+        userId: userId,
+        title: 'Corrida',
+        distanceInMeters: summary.distanceInMeters,
+        durationInSeconds: summary.duration.inSeconds,
+        averagePace: _paceInSeconds(summary),
+        averageSpeed: summary.averageSpeed,
+        startedAt: summary.startedAt,
+        finishedAt: now,
+        createdAt: now,
+        status: 'finished',
+        updatedAt: now,
+      ),
+    );
+    await local.addPoints(_pointsOf(activityId, summary), at: now);
+
+    unawaited(sync?.syncNow());
+    return true;
+  }
+
+  static double _paceInSeconds(RunSummary summary) {
+    final pace = summary.averagePace;
+    return pace == null ? 0 : pace.inMilliseconds / 1000;
+  }
+
+  static List<ActivityPointEntity> _pointsOf(
+    String activityId,
+    RunSummary summary,
+  ) {
+    return [
+      for (var sequence = 0; sequence < summary.points.length; sequence++)
+        ActivityPointEntity(
+          activityId: activityId,
+          sequence: sequence,
+          latitude: summary.points[sequence].latitude,
+          longitude: summary.points[sequence].longitude,
+          recordedAt: summary.points[sequence].recordedAt,
+          altitude: summary.points[sequence].altitude,
+          speed: summary.points[sequence].speed,
+          accuracy: summary.points[sequence].accuracy,
+        ),
+    ];
   }
 
   void _fixGps() => ref.read(runStoreProvider.notifier).fixGps();
@@ -54,7 +130,7 @@ class _RunPageState extends ConsumerState<RunPage> {
   // cronômetro não reconstrói o mapa, nem o mapa reconstrói o resto.
   @override
   Widget build(BuildContext context) {
-    // Voltar descarta a corrida, então também precisa de confirmação.
+    // Voltar encerra a corrida, então também precisa de confirmação.
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

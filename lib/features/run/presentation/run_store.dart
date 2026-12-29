@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/gps_signal.dart';
 import '../domain/run_session.dart';
+import '../domain/run_summary.dart';
 import '../run_providers.dart';
 import 'run_state.dart';
 
@@ -27,6 +28,11 @@ class RunStore extends Notifier<RunState> {
     _watchSignal();
 
     return RunState(session: RunSession.start(_now), elapsed: Duration.zero);
+  }
+
+  RunSummary summary() {
+    final session = state.session;
+    return RunSummary.of(session, elapsed: session.elapsedAt(_now));
   }
 
   void togglePause() {
