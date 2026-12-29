@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project/app.dart';
+import 'package:project/features/activity/activity_providers.dart';
 import 'package:project/features/auth/auth_providers.dart';
 import 'package:project/features/auth/domain/auth_user.dart';
 import 'package:project/features/home/data/in_memory_home_repository.dart';
@@ -11,6 +12,7 @@ import 'package:project/features/run/presentation/run_countdown_page.dart';
 import 'package:project/features/run/presentation/run_page.dart';
 import 'package:project/features/run/run_providers.dart';
 
+import '../activity/fake_activity_local_data_source.dart';
 import 'fake_location_repository.dart';
 
 void main() {
@@ -34,6 +36,10 @@ void main() {
           locationRepositoryProvider.overrideWithValue(
             FakeLocationRepository(),
           ),
+          activityLocalDataSourceProvider.overrideWithValue(
+            FakeActivityLocalDataSource(),
+          ),
+          activitySyncProvider.overrideWithValue(null),
         ],
         child: const PaceApp(),
       ),

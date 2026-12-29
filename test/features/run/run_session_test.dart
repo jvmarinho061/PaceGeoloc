@@ -68,10 +68,20 @@ void main() {
     expect(resumed.segments, hasLength(2));
   });
 
+  test('guarda o início da corrida, sem mudar com pausas', () {
+    final session = RunSession.start(runStart)
+        .addPoint(pointAt(meters: 0, seconds: 0))
+        .pause(after(10))
+        .resume(after(100))
+        .addPoint(pointAt(meters: 30, seconds: 110));
+
+    expect(session.startedAt, runStart);
+  });
+
   test('calcula o ritmo só depois de uma distância mínima', () {
     final start = RunSession.start(runStart)
         .addPoint(pointAt(meters: 0, seconds: 0));
-    final short = start.addPoint(pointAt(meters: 40, seconds: 12));
+    final short = start.addPoint(pointAt(meters: 40, seconds: 8));
     final longer = short.addPoint(pointAt(meters: 100, seconds: 30));
 
     expect(short.averagePace(const Duration(seconds: 12)), isNull);

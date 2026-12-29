@@ -12,16 +12,29 @@ import 'package:project/features/run/presentation/run_page.dart';
 import 'package:project/features/run/presentation/widgets/run_controls.dart';
 import 'package:project/features/run/presentation/widgets/run_header.dart';
 import 'package:project/features/run/run_providers.dart';
+import 'package:project/features/activity/activity_providers.dart';
+import 'package:project/features/activity/data/activity_sync_scheduler.dart';
 
+import '../activity/fake_activity_local_data_source.dart';
 import 'fake_location_repository.dart';
 import 'run_fixtures.dart';
 
 void main() {
   late FakeLocationRepository location;
+  late FakeActivityLocalDataSource local;
+  late ActivitySyncScheduler sync;
+  late int syncCalls;
   late DateTime now;
 
   setUp(() {
     location = FakeLocationRepository();
+    local = FakeActivityLocalDataSource();
+    syncCalls = 0;
+    sync = ActivitySyncScheduler(() async {
+      syncCalls++;
+      return true;
+    });
+    addTearDown(sync.dispose);
     now = runStart;
   });
 
@@ -29,6 +42,7 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(390, 844),
     RunMapBuilder? mapBuilder,
+    bool withAccount = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -46,6 +60,10 @@ void main() {
           runMapBuilderProvider.overrideWithValue(
             mapBuilder ?? (data) => MockRunMap(data: data),
           ),
+          activityLocalDataSourceProvider.overrideWithValue(
+            withAccount ? local : null,
+          ),
+          activitySyncProvider.overrideWithValue(sync),
         ],
         child: const PaceApp(),
       ),
@@ -169,12 +187,70 @@ void main() {
     await tap(tester, 'Cancelar');
     expect(find.byType(RunPage), findsOneWidget);
     expect(location.isWatched, isTrue);
+    expect(local.activities, isEmpty);
 
     await tap(tester, 'Encerrar');
+    expect(find.text('A corrida será salva no seu histórico.'), findsOneWidget);
     await tap(tester, 'Encerrar corrida');
     expect(find.byType(RunPage), findsNothing);
     expect(find.text('Olá, Marina.'), findsOneWidget);
     expect(location.isWatched, isFalse);
+  });
+
+  testWidgets('encerrar salva a corrida, os pontos e sincroniza', (
+    tester,
+  ) async {
+    await pumpRun(tester);
+    await runDesignDistance(tester);
+
+    await tap(tester, 'Encerrar');
+    await tap(tester, 'Encerrar corrida');
+
+    expect(local.activities, hasLength(1));
+    final saved = local.activities.single;
+    expect(saved.userId, 'marina');
+    expect(saved.title, 'Corrida');
+    expect(saved.status, 'finished');
+    expect(saved.startedAt, runStart);
+    expect(saved.distanceInMeters, closeTo(2480, 1));
+    expect(saved.durationInSeconds, 848);
+    expect(saved.averagePace, closeTo(848 / 2.48, 0.5));
+    expect(saved.averageSpeed, closeTo(2480 / 848, 0.01));
+
+    expect(local.points, hasLength(81));
+    expect(
+      local.points.map((point) => point.sequence),
+      List.generate(81, (index) => index),
+    );
+    expect(
+      local.points.every((point) => point.activityId == saved.activityId),
+      isTrue,
+    );
+    expect(syncCalls, 1);
+
+    // A Home lê a corrida salva, com distância, ritmo e tempo.
+    expect(find.text('Última corrida'), findsOneWidget);
+    for (final text in ['2,5 km', '5:41 /km', '14 min']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
+
+  testWidgets('sem conta, não salva e avisa sem quebrar', (tester) async {
+    await pumpRun(tester, withAccount: false);
+    await runDesignDistance(tester);
+
+    await tap(tester, 'Encerrar');
+    await tap(tester, 'Encerrar corrida');
+
+    expect(tester.takeException(), isNull);
+    expect(local.activities, isEmpty);
+    expect(local.points, isEmpty);
+    expect(syncCalls, 0);
+    expect(
+      find.text('Não foi possível salvar: entre na sua conta.'),
+      findsOneWidget,
+    );
+    expect(find.text('Olá, Marina.'), findsOneWidget);
   });
 
   testWidgets('o voltar do sistema também pede confirmação', (tester) async {

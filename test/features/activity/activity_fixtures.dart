@@ -10,15 +10,18 @@ ActivityEntity activity({
   DateTime? updatedAt,
   SyncStatus syncStatus = SyncStatus.pending,
   DateTime? deletedAt,
+  double distanceInMeters = 2500,
+  int durationInSeconds = 900,
+  double averagePace = 360,
 }) {
   final start = startedAt ?? DateTime(2026, 11, 21, 7, 12);
   return ActivityEntity(
     activityId: id,
     userId: userId,
     title: title,
-    distanceInMeters: 2500,
-    durationInSeconds: 900,
-    averagePace: 360,
+    distanceInMeters: distanceInMeters,
+    durationInSeconds: durationInSeconds,
+    averagePace: averagePace,
     averageSpeed: 2.78,
     startedAt: start,
     createdAt: start,
