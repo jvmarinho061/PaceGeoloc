@@ -2,6 +2,7 @@ import 'route_point.dart';
 
 class RunSession {
   const RunSession._({
+    required this.startedAt,
     required this.segments,
     required this.distanceInMeters,
     required this._elapsedBefore,
@@ -10,6 +11,7 @@ class RunSession {
 
   RunSession.start(DateTime now)
     : this._(
+        startedAt: now,
         segments: const [[]],
         distanceInMeters: 0,
         elapsedBefore: Duration.zero,
@@ -24,6 +26,7 @@ class RunSession {
 
   static const _minPaceDistanceInMeters = 50.0;
 
+  final DateTime startedAt;
   final List<List<RoutePoint>> segments;
   final double distanceInMeters;
   final Duration _elapsedBefore;
@@ -51,6 +54,7 @@ class RunSession {
   RunSession pause(DateTime now) {
     if (isPaused) return this;
     return RunSession._(
+      startedAt: startedAt,
       segments: segments,
       distanceInMeters: distanceInMeters,
       elapsedBefore: elapsedAt(now),
@@ -61,6 +65,7 @@ class RunSession {
   RunSession resume(DateTime now) {
     if (!isPaused) return this;
     return RunSession._(
+      startedAt: startedAt,
       segments: segments.last.isEmpty ? segments : [...segments, const []],
       distanceInMeters: distanceInMeters,
       elapsedBefore: _elapsedBefore,
@@ -93,6 +98,7 @@ class RunSession {
 
   RunSession _withCurrentSegment(List<RoutePoint> segment, {double step = 0}) {
     return RunSession._(
+      startedAt: startedAt,
       segments: [...segments.take(segments.length - 1), segment],
       distanceInMeters: distanceInMeters + step,
       elapsedBefore: _elapsedBefore,

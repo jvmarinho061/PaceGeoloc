@@ -52,6 +52,12 @@ class LastRunSection extends StatelessWidget {
                     style: AppTextStyles.itemTitle,
                   ),
                   Text(
+                    run.averagePace == null
+                        ? '--'
+                        : '${RunFormatter.pace(run.averagePace)} /km',
+                    style: AppTextStyles.caption,
+                  ),
+                  Text(
                     '${RunFormatter.minutes(run.duration)} min',
                     style: AppTextStyles.caption,
                   ),
