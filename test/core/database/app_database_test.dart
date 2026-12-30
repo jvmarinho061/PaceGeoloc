@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:project/core/database/app_database.dart';
 import 'package:project/features/activity/data/local/activity_local_data_source.dart';
+import 'package:project/features/goals/data/local/goal_local_data_source.dart';
+import 'package:project/features/goals/domain/goal_period.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../features/activity/activity_fixtures.dart';
@@ -56,5 +58,28 @@ void main() {
     expect((await dataSource.listActivities()).single.userId, 'u1');
     expect(await dataSource.listPoints('a1'), hasLength(1));
     expect(await dataSource.readPullCursor(), 10);
+    final goals = GoalLocalDataSource(db, userId: 'u1');
+    await goals.saveGoal(GoalPeriod.daily, 5, at: DateTime(2026, 11, 21));
+    expect(await goals.listGoals(), hasLength(1));
+  });
+
+  test('banco da versão 2 ganha as metas sem perder atividades', () async {
+    final folder = await Directory.systemTemp.createTemp('pace_test');
+    addTearDown(() => folder.delete(recursive: true));
+    final path = join(folder.path, 'pace.db');
+
+    // Volta um banco novo ao esquema da versão 2.
+    final old = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    await ActivityLocalDataSource(old, userId: 'u1').saveActivity(activity());
+    await old.execute('DROP TABLE goals');
+    await old.setVersion(2);
+    await old.close();
+
+    final db = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    addTearDown(db.close);
+
+    final activities = ActivityLocalDataSource(db, userId: 'u1');
+    expect(await activities.listActivities(), hasLength(1));
+    expect(await GoalLocalDataSource(db, userId: 'u1').listGoals(), isEmpty);
   });
 }

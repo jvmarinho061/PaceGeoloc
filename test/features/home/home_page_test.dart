@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project/app.dart';
 import 'package:project/features/auth/auth_providers.dart';
 import 'package:project/features/auth/domain/auth_user.dart';
+import 'package:project/features/goals/goals_providers.dart';
 import 'package:project/features/home/data/in_memory_home_repository.dart';
-import 'package:project/features/home/domain/distance_goal.dart';
 import 'package:project/features/home/domain/home_repository.dart';
 import 'package:project/features/home/domain/home_summary.dart';
 import 'package:project/features/home/domain/weekly_progress.dart';
 import 'package:project/features/home/home_providers.dart';
+
+import '../goals/fake_goal_repository.dart';
 
 class _FakeHomeRepository implements HomeRepository {
   _FakeHomeRepository(this.fetch);
@@ -28,6 +30,7 @@ void main() {
     HomeRepository repository, {
     Size size = const Size(390, 844),
     AuthUser user = const AuthUser(id: 'marina', name: 'Marina'),
+    FakeGoalRepository? goals,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -37,6 +40,9 @@ void main() {
       ProviderScope(
         overrides: [
           homeRepositoryProvider.overrideWithValue(repository),
+          goalRepositoryProvider.overrideWithValue(
+            goals ?? FakeGoalRepository.sample(),
+          ),
           authSessionProvider.overrideWithValue(AsyncData(user)),
         ],
         child: const PaceApp(),
@@ -68,8 +74,48 @@ void main() {
     }
   });
 
+  testWidgets('sem metas, não mostra card de meta', (tester) async {
+    await pumpHome(tester, sample, goals: FakeGoalRepository());
+
+    expect(find.text('Meta mensal'), findsNothing);
+    expect(find.text('Última corrida'), findsOneWidget);
+  });
+
+  testWidgets('empilha um card por meta abaixo das médias', (tester) async {
+    await pumpHome(tester, sample, goals: FakeGoalRepository.all());
+
+    for (final text in [
+      '62 de 80 km em novembro',
+      '18,4 de 25 km nesta semana',
+      '2,5 de 5 km hoje',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    final tops = [
+      for (final period in ['mensal', 'semanal', 'diária'])
+        tester.getTopLeft(find.text('Meta $period')).dy,
+    ];
+    expect(tops[0], greaterThan(tester.getTopLeft(find.text('5:42')).dy));
+    expect(tops[1], greaterThan(tops[0]));
+    expect(tops[2], greaterThan(tops[1]));
+  });
+
+  testWidgets('erro nas metas não impede o resto da tela', (tester) async {
+    final goals = FakeGoalRepository()..failure = Exception('sem banco');
+    await pumpHome(tester, sample, goals: goals);
+
+    expect(find.text('Olá, Marina.'), findsOneWidget);
+    expect(find.text('Meta mensal'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('cabe em uma tela estreita', (tester) async {
-    await pumpHome(tester, sample, size: const Size(320, 568));
+    await pumpHome(
+      tester,
+      sample,
+      size: const Size(320, 568),
+      goals: FakeGoalRepository.all(),
+    );
 
     expect(tester.takeException(), isNull);
   });
@@ -78,7 +124,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.35;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await pumpHome(tester, sample);
+    await pumpHome(tester, sample, goals: FakeGoalRepository.all());
 
     expect(tester.takeException(), isNull);
   });
@@ -91,7 +137,6 @@ void main() {
         () async => HomeSummary(
           today: today,
           week: WeeklyProgress(startDate: today, targetKm: 10, runs: const []),
-          monthlyGoal: const DistanceGoal(completedKm: 0, targetKm: 40),
         ),
       ),
     );

@@ -28,11 +28,19 @@ class FakeActivityLocalDataSource implements ActivityLocalDataSource {
 
   @override
   Future<List<ActivityEntity>> listActivities() async {
-    return [...activities]
-      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    return [...activities]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  Future<List<ActivityEntity>> listActivitiesBetween(
+    DateTime from,
+    DateTime to,
+  ) async => [
+    for (final activity in activities)
+      if (!activity.startedAt.isBefore(from) && activity.startedAt.isBefore(to))
+        activity,
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
