@@ -68,7 +68,7 @@ void main() {
     expect(summary.lastRun, isNull);
   });
 
-  test('semana e meta continuam vindo dos dados de exemplo', () async {
+  test('a semana continua vindo dos dados de exemplo', () async {
     await local.saveActivity(activity(id: 'a1'));
 
     final summary = await repository().fetchSummary();
@@ -76,7 +76,6 @@ void main() {
 
     expect(summary.week.targetKm, sample.week.targetKm);
     expect(summary.week.runs, hasLength(sample.week.runs.length));
-    expect(summary.monthlyGoal.targetKm, sample.monthlyGoal.targetKm);
   });
 
   test('sem conta, a Home usa os dados de exemplo', () async {

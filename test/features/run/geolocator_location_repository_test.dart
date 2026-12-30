@@ -38,7 +38,8 @@ void main() {
     expect(point.altitude, isNull);
     expect(geolocator.requests, 0);
 
-    await subscription.cancel();
+    // No relógio falso do testWidgets o futuro do cancelamento nunca completa.
+    await tester.runAsync(subscription.cancel);
     expect(geolocator.positions.hasListener, isFalse);
     expect(geolocator.serviceStatus.hasListener, isFalse);
   });

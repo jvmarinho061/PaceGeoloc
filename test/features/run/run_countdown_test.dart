@@ -31,7 +31,7 @@ void main() {
             const InMemoryHomeRepository(),
           ),
           authSessionProvider.overrideWithValue(
-            const AsyncData(AuthUser(id: 'marina')),
+            const AsyncData(AuthUser(id: 'marina', name: 'Marina')),
           ),
           locationRepositoryProvider.overrideWithValue(
             FakeLocationRepository(),
