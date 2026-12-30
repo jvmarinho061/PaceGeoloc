@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app_routes.dart';
 import '../../auth/auth_providers.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../goals/goals_providers.dart';
 import '../home_providers.dart';
 import 'widgets/home_content.dart';
 import 'widgets/home_error.dart';
@@ -15,6 +16,8 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(homeSummaryProvider);
+    // Separado do resumo: metas com erro ou carregando não seguram a tela.
+    final goals = ref.watch(goalsOverviewProvider).value;
     final runnerName = _runnerName(ref.watch(authSessionProvider).value);
 
     return Scaffold(
@@ -23,6 +26,7 @@ class HomePage extends ConsumerWidget {
         child: summary.when(
           data: (summary) => HomeContent(
             summary: summary,
+            goals: goals,
             runnerName: runnerName,
             onRunPressed: () => context.push(AppRoutes.runCountdown),
           ),

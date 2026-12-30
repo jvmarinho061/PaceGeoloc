@@ -70,6 +70,7 @@ class _RunPageState extends ConsumerState<RunPage> {
     final userId = ref.read(authSessionProvider).value?.id;
     final local = ref.read(activityLocalDataSourceProvider);
     final sync = ref.read(activitySyncProvider);
+    final revision = ref.read(activityRevisionProvider.notifier);
     if (userId == null || local == null) return false;
 
     final summary = ref.read(runStoreProvider.notifier).summary();
@@ -93,6 +94,7 @@ class _RunPageState extends ConsumerState<RunPage> {
       ),
     );
     await local.addPoints(_pointsOf(activityId, summary), at: now);
+    revision.bump();
 
     unawaited(sync?.syncNow());
     return true;

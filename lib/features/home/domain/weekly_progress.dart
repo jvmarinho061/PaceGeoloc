@@ -1,4 +1,4 @@
-import 'distance_goal.dart';
+import '../../goals/domain/distance_goal.dart';
 import 'run.dart';
 
 class WeeklyProgress {
