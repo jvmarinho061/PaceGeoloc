@@ -4,11 +4,12 @@ import 'package:sqflite/sqflite.dart';
 import '../../features/activity/data/local/activity_entity.dart';
 import '../../features/activity/data/local/activity_point_entity.dart';
 import '../../features/activity/data/local/sync_cursor_entity.dart';
+import '../../features/goals/data/local/goal_entity.dart';
 
 // Banco local do app. No offline first ele é a fonte da verdade.
 abstract final class AppDatabase {
   static const _fileName = 'pace.db';
-  static const _version = 2;
+  static const _version = 3;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final dbFactory = factory ?? databaseFactory;
@@ -29,9 +30,22 @@ abstract final class AppDatabase {
     if (oldVersion < 2) {
       await db.execute('DROP TABLE IF EXISTS ${ActivityPointEntity.table}');
       await db.execute('DROP TABLE IF EXISTS ${ActivityEntity.table}');
-      await _create(db, 2);
+      // _create já monta o esquema atual inteiro.
+      return _create(db, _version);
     }
+    if (oldVersion < 3) await db.execute(_createGoals);
   }
+
+  static const _createGoals =
+      '''
+    CREATE TABLE ${GoalEntity.table} (
+      ${GoalEntity.colUserId} TEXT NOT NULL,
+      ${GoalEntity.colPeriod} TEXT NOT NULL,
+      ${GoalEntity.colTargetKm} REAL NOT NULL,
+      ${GoalEntity.colUpdatedAt} INTEGER NOT NULL,
+      PRIMARY KEY (${GoalEntity.colUserId}, ${GoalEntity.colPeriod})
+    )
+  ''';
 
   static Future<void> _create(Database db, int version) async {
     final batch = db.batch();
@@ -88,6 +102,7 @@ abstract final class AppDatabase {
         ${SyncCursorEntity.colPulledUntil} INTEGER NOT NULL
       )
     ''');
+    batch.execute(_createGoals);
     await batch.commit(noResult: true);
   }
 }
