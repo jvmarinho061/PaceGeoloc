@@ -10,6 +10,9 @@ abstract final class AppColors {
   static const surfaceHighlightBorder = Color(0xFF344236);
   static const surfaceHighlightDivider = Color(0xFF344237);
 
+  static const surfaceRaised = Color(0xFF202823);
+  static const sheetHandle = Color(0xFF59665D);
+
   static const accent = Color(0xFFD4F88B);
   static const onAccent = Color(0xFF14200F);
   static const accentContainer = Color(0xFF28352B);

@@ -17,7 +17,12 @@ enum AppIcons {
   lock('lock', Size.square(20)),
   logout('logout', Size.square(20)),
   eye('eye', Size.square(20)),
-  google('google', Size.square(18));
+  google('google', Size.square(18)),
+  calendar('calendar', Size.square(19)),
+  bolt('bolt', Size.square(19)),
+  add('add', Size.square(17)),
+  close('close', Size.square(20)),
+  forward('forward', Size.square(18));
 
   const AppIcons(this._name, this.size, [this.offset = Offset.zero]);
 

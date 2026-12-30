@@ -101,6 +101,23 @@ class ActivityLocalDataSource {
     return rows.map(ActivityEntity.fromMap).toList();
   }
 
+  Future<List<ActivityEntity>> listActivitiesBetween(
+    DateTime from,
+    DateTime to,
+  ) async {
+    const startedAt = ActivityEntity.colStartedAt;
+    final rows = await _db.query(
+      ActivityEntity.table,
+      where: '$_owned AND $_notDeleted AND $startedAt >= ? AND $startedAt < ?',
+      whereArgs: [
+        userId,
+        from.millisecondsSinceEpoch,
+        to.millisecondsSinceEpoch,
+      ],
+    );
+    return rows.map(ActivityEntity.fromMap).toList();
+  }
+
   Future<List<ActivityPointEntity>> listPoints(
     String activityId, {
     int? afterSequence,

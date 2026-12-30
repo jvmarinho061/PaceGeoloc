@@ -20,16 +20,31 @@ abstract final class DateFormatter {
 
   static String month(DateTime date) => _months[date.month - 1];
 
+  /// Ex.: `Novembro`.
+  static String capitalizedMonth(DateTime date) {
+    final name = month(date);
+    return '${name[0].toUpperCase()}${name.substring(1)}';
+  }
+
   /// Ex.: `SÁB, 21 NOV`.
   static String shortDate(DateTime date) =>
       '${weekday(date.weekday)}, ${_dayAndMonth(date)}';
 
   /// Ex.: `16–22 NOV` ou `30 NOV–6 DEZ`.
-  static String period(DateTime start, DateTime end) {
-    final startLabel = start.month == end.month
-        ? '${start.day}'
-        : _dayAndMonth(start);
-    return '$startLabel–${_dayAndMonth(end)}';
+  static String period(DateTime start, DateTime end) =>
+      _range(start, end, _dayAndMonth);
+
+  /// Como [period], com o mês em minúsculas. Ex.: `16–22 nov`.
+  static String lowercasePeriod(DateTime start, DateTime end) =>
+      _range(start, end, (date) => _dayAndMonth(date).toLowerCase());
+
+  static String _range(
+    DateTime start,
+    DateTime end,
+    String Function(DateTime) label,
+  ) {
+    final startLabel = start.month == end.month ? '${start.day}' : label(start);
+    return '$startLabel–${label(end)}';
   }
 
   static String relativeDateTime(DateTime date, {required DateTime today}) {

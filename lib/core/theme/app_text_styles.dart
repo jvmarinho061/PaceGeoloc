@@ -58,6 +58,26 @@ abstract final class AppTextStyles {
     letterSpacing: -0.45,
     color: AppColors.accent,
   );
+  static const cardPercentage = TextStyle(
+    fontSize: 20,
+    height: 24 / 20,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.45,
+    color: AppColors.accent,
+  );
+  static const highlightTitle = TextStyle(
+    fontSize: 18,
+    height: 24 / 18,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+  static const sheetTitle = TextStyle(
+    fontSize: 24,
+    height: 29 / 24,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.55,
+    color: AppColors.textPrimary,
+  );
   static const sectionTitle = TextStyle(
     fontSize: 17,
     height: 22 / 17,

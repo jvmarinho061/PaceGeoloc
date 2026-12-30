@@ -34,13 +34,31 @@ final activityRemoteDataSourceProvider = Provider<ActivityRemoteDataSource?>((
   );
 });
 
+final activityRevisionProvider = NotifierProvider<ActivityRevision, int>(
+  ActivityRevision.new,
+);
+
+class ActivityRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
 final activitySyncProvider = Provider<ActivitySyncScheduler?>((ref) {
   final local = ref.watch(activityLocalDataSourceProvider);
   final remote = ref.watch(activityRemoteDataSourceProvider);
   if (local == null || remote == null) return null;
 
   final service = ActivitySyncService(local: local, remote: remote);
-  final scheduler = ActivitySyncScheduler(service.sync);
+  final scheduler = ActivitySyncScheduler(() async {
+    try {
+      return await service.sync();
+    } finally {
+      // Mesmo com falha no envio, o pull pode ter trazido atividades.
+      if (ref.mounted) ref.read(activityRevisionProvider.notifier).bump();
+    }
+  });
   ref.onDispose(scheduler.dispose);
   unawaited(scheduler.syncNow());
   return scheduler;
