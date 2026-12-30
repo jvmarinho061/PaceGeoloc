@@ -19,7 +19,6 @@ class LocalHomeRepository implements HomeRepository {
     return HomeSummary(
       today: clock(),
       week: sample.week,
-      monthlyGoal: sample.monthlyGoal,
       // A lista já vem da mais recente para a mais antiga.
       lastRun: activities.isEmpty ? null : _toRun(activities.first),
     );

@@ -1,4 +1,3 @@
-import '../domain/distance_goal.dart';
 import '../domain/home_repository.dart';
 import '../domain/home_summary.dart';
 import '../domain/run.dart';
@@ -43,7 +42,6 @@ class InMemoryHomeRepository implements HomeRepository {
         targetKm: 25,
         runs: runs,
       ),
-      monthlyGoal: const DistanceGoal(completedKm: 62, targetKm: 80),
       lastRun: runs.last,
     );
   }
