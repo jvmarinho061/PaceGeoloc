@@ -1,5 +1,5 @@
 name: project
-description: "A new Flutter project."
+description: "Pace — an offline-first running tracker built with Flutter."
 publish_to: 'none'
 version: 1.0.0+1
 

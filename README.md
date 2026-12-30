@@ -1,60 +1,88 @@
 # Pace
 
-A dark-themed running tracker built with Flutter — weekly progress, pace and
-distance goals in a single dashboard.
+A dark-themed, offline-first running tracker built with Flutter — track runs
+with GPS, follow weekly progress, manage distance goals and keep your history
+synced across devices.
 
 ![Dart](https://img.shields.io/badge/Dart-3.13%2B-0175C2?logo=dart&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-Material-02569B?logo=flutter&logoColor=white)
 ![Riverpod](https://img.shields.io/badge/Riverpod-3-2E7D6B)
 ![go_router](https://img.shields.io/badge/go__router-17-4A6FA5)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%26%20Firestore-FFCA28?logo=firebase&logoColor=black)
+![SQLite](https://img.shields.io/badge/SQLite-sqflite-003B57?logo=sqlite&logoColor=white)
 
 ## Overview
 
-Pace is a Flutter app for runners who want a clear view of their training. It
-brings a weekly progress dashboard, a daily distance chart, average pace and
-time stats, and a monthly distance goal into one dark, mobile-first interface.
-
-The app follows a feature-first architecture, uses Riverpod 3 for state
-management and go_router for navigation. The UI is currently in Brazilian
+Pace is a mobile running app with authentication, a personalized dashboard,
+live GPS run tracking on a native map, distance goals and offline-first sync.
+It is built with a feature-first architecture using Riverpod 3 for state
+management, go_router for navigation, SQLite as the local source of truth and
+Cloud Firestore as the remote backend. The UI is currently in Brazilian
 Portuguese.
 
-> **Status:** early-stage project. Sign-in runs on Firebase Authentication; the
-> dashboard still uses an in-memory repository. GPS tracking, data persistence
-> and the remaining tabs are on the roadmap.
+> **Status:** working MVP under active development. Authentication, dashboard,
+> GPS run tracking, goals, profile and activity sync are implemented. The
+> Activity history tab and English localization are on the roadmap.
 
 ## Screenshots
 
-<!-- lembrar de por tanto no ios quanto no android. -->
-
-| Login | Home |
-| --- | --- |
-| _coming soon_ | _coming soon_ |
+| Login | Home | Live run |
+| --- | --- | --- |
+| _coming soon_ | _coming soon_ | _coming soon_ |
 
 ## Features
 
-### Authentication
+### Authentication & account
 
 - Email/password sign-in with inline validation (Firebase Authentication)
 - Sign-up with name, email and password
-- Google sign-in
+- Google Sign-In
 - Password reset email
-- Session-based redirect between the login/sign-up screens and home
+- Personalized Home greeting using the signed-in user's name, with fallbacks
+  to the email prefix and a generic runner label
+- Sign-out with confirmation dialog
 
 ### Dashboard
 
 - Personalized greeting with the current date
 - Weekly distance vs. target with a daily bar chart
-- Weekly summary with run count and percentage of the goal
-- Average pace and total running time
+- Weekly run count, percentage of the goal, average pace and total time
 - Monthly distance goal with progress bar
-- Last run card with distance, duration and date
+- Most recent saved run card with distance, duration and date
+
+### Live run tracking
+
+- Three-second countdown before starting
+- GPS status indicator and location fixes
+- Native Google Map with current position and route segments
+- Real-time distance, average pace and elapsed time
+- Pause/resume and finish with confirmation
+- Finished runs saved locally and queued for Cloud Firestore sync
+
+### Goals
+
+- Daily, weekly and monthly distance goals
+- Progress cards and a bottom sheet to add or edit targets
+- Local persistence per account
+
+### Offline-first sync
+
+- SQLite is the source of truth; the UI reads only local data
+- Explicit pull-then-push sync against Cloud Firestore (Firestore cache disabled)
+- Per-user access rules in `firestore.rules`
+- Route points uploaded in batches of up to 500 operations
+- Logical deletion with tombstones until the server confirms
+- Conflict resolution based on `updatedAt` and the server-driven pull cursor
+- Sync scheduler triggered on session start, app resume and retry backoff
 
 ### Design & quality
 
 - Custom dark theme with a green accent palette
 - Inter typeface and a cropped SVG icon set
 - Layout tested down to 320×568 at 1.35× text scale
-- Unit and widget tests run with the real font loaded
+- Unit, widget, database, sync and map tests using the real font
+- Test doubles such as fake repositories, `sqflite_common_ffi` and
+  `fake_cloud_firestore`
 
 ## Tech stack
 
@@ -66,11 +94,12 @@ Portuguese.
 | Navigation | go_router 17 |
 | Authentication | Firebase Auth + google_sign_in |
 | Local storage | SQLite (sqflite) |
-| Sync | Cloud Firestore |
+| Remote sync | Cloud Firestore |
 | Maps | google_maps_flutter |
 | Location | geolocator |
 | Icons | flutter_svg |
 | Typography | Inter |
+| Testing | flutter_test, sqflite_common_ffi, fake_cloud_firestore |
 
 ## Getting started
 
@@ -132,6 +161,31 @@ flutter analyze
 flutter test
 ```
 
+## Architecture
+
+- **Feature-first:** each feature owns its `domain`, `data` and `presentation`
+  layers; shared code lives in `lib/core`.
+- **Domain computes:** totals, pace and goal progress are derived in the domain
+  layer (see `WeeklyProgress` and `GoalsOverview`), never in widgets.
+- **Providers pick implementations:** only `<feature>_providers.dart` decides
+  which repository or data source to use, so tests can override them.
+- **Session-driven routing:** `redirectForSession` is the single place that
+  decides between the login/sign-up screens and Home, based on
+  `authSessionProvider`.
+- **Offline-first:** SQLite is the source of truth; `ActivitySyncService` pulls
+  remote changes and then pushes local pending activities.
+- **Targeted rebuilds:** `RunPage` lets each section `select` only the state it
+  renders, so the one-second timer never rebuilds the native map.
+
+```mermaid
+flowchart LR
+  UI[Presentation / widgets] --> Providers[Riverpod providers]
+  Providers --> Repositories[Repositories & services]
+  Repositories --> SQLite[(SQLite)]
+  Repositories --> Firestore[(Cloud Firestore)]
+  Repositories --> FirebaseAuth[Firebase Auth]
+```
+
 ## Project structure
 
 ```text
@@ -139,46 +193,64 @@ lib/
 ├── app.dart
 ├── app_router.dart
 ├── app_routes.dart
+├── app_shell.dart
 ├── main.dart
 ├── core/
+│   ├── database/        # SQLite schema and provider
 │   ├── formatters/      # date and run formatting
 │   ├── theme/           # colors, text styles and theme
 │   └── widgets/         # shared widgets
 └── features/
+    ├── activity/
+    │   ├── data/
+    │   │   ├── local/   # activities, points, sync cursor
+    │   │   └── remote/  # Firestore data source
+    │   └── presentation/
     ├── auth/
+    │   ├── data/        # Firebase Auth and Google Sign-In
+    │   ├── domain/
+    │   ├── presentation/ # login, sign-up and stores
+    │   └── auth_providers.dart
+    ├── goals/
     │   ├── data/
     │   ├── domain/
     │   ├── presentation/
-    │   └── auth_providers.dart
-    └── home/
-        ├── data/
-        ├── domain/
-        ├── presentation/
-        └── home_providers.dart
+    │   └── goals_providers.dart
+    ├── home/
+    │   ├── data/
+    │   ├── domain/
+    │   ├── presentation/
+    │   └── home_providers.dart
+    ├── profile/
+    │   └── presentation/
+    └── run/
+        ├── data/        # geolocator location repository
+        ├── domain/      # session, summary and GPS signal
+        └── presentation/ # live run, countdown and Google Map
+assets/
+test/
+firestore.rules
 ```
-
-## Architecture
-
-- **Feature-first:** each feature owns its `domain`, `data` and `presentation`
-  layers; shared code lives in `lib/core`.
-- **Domain computes:** totals, pace and goal progress are derived in the domain
-  layer (see `WeeklyProgress`), never in widgets.
-- **Providers pick implementations:** only `<feature>_providers.dart` decides
-  which repository to use, so tests can override them.
-- **Auth routing:** `redirectForSession` is the single place that decides
-  between the login/sign-up screens and home, based on `authSessionProvider`.
 
 ## Roadmap
 
 - [x] Design system and dark theme
-- [x] Login screen with validation
-- [x] Sign-up screen
-- [x] Home dashboard with weekly progress, stats and goals
-- [x] Riverpod state management and auth redirect
-- [x] Unit and widget tests
+- [x] Login, sign-up and password reset
 - [x] Firebase Authentication (email/password and Google)
-- [ ] Sign-out
-- [ ] GPS run tracking
-- [ ] Activity, Goals and Profile tabs
-- [ ] Data persistence and backend
+- [x] Session-based routing and sign-out
+- [x] Home dashboard with weekly progress, stats and goals
+- [x] Personalized greeting from the signed-in user
+- [x] GPS run tracking with a native map, pause/resume and finish flow
+- [x] SQLite local persistence
+- [x] Activity sync with Cloud Firestore
+- [x] Goals tab with daily, weekly and monthly targets
+- [x] Profile tab
+- [x] Unit, widget, database, sync and map tests
+- [ ] Activity history tab
+- [ ] Goals sync with Cloud Firestore
 - [ ] English localization
+- [ ] CI pipeline
+
+## Author
+
+Developed by [jvmarinho061](https://github.com/jvmarinho061).
