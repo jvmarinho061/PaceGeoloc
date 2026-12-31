@@ -3,8 +3,33 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Cada conta só acessa os próprios dados. O resto fica negado por padrão.
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // Não usar curinga em users/{userId}: as regras se somam e ele anularia a
+    // validação das metas.
+    match /users/{userId}/activities/{document=**} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /users/{userId}/goals/{period} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidGoal(period);
+      // A edição mais nova vence. Datas iguais permitem reenviar.
+      allow update: if isOwner(userId) && isValidGoal(period)
+        && request.resource.data.updatedAt >= resource.data.updatedAt;
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidGoal(period) {
+      let data = request.resource.data;
+      return period in ['monthly', 'weekly', 'daily']
+        && data.keys().hasOnly(['targetKm', 'updatedAt'])
+        && data.keys().hasAll(['targetKm', 'updatedAt'])
+        && data.targetKm is number
+        && data.targetKm > 0
+        && data.targetKm < 10000
+        && data.updatedAt is timestamp;
     }
   }
 }

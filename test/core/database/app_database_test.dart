@@ -82,4 +82,43 @@ void main() {
     expect(await activities.listActivities(), hasLength(1));
     expect(await GoalLocalDataSource(db, userId: 'u1').listGoals(), isEmpty);
   });
+
+  test('banco da versão 3 mantém as metas, pendentes de envio', () async {
+    final folder = await Directory.systemTemp.createTemp('pace_test');
+    addTearDown(() => folder.delete(recursive: true));
+    final path = join(folder.path, 'pace.db');
+    final savedAt = DateTime(2026, 11, 20, 9);
+
+    // Volta um banco novo ao esquema da versão 3.
+    final old = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    await old.execute('DROP TABLE goals');
+    await old.execute('''
+      CREATE TABLE goals (
+        user_id TEXT NOT NULL,
+        period TEXT NOT NULL,
+        target_km REAL NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, period)
+      )
+    ''');
+    await old.insert('goals', {
+      'user_id': 'u1',
+      'period': 'weekly',
+      'target_km': 25,
+      'updated_at': savedAt.millisecondsSinceEpoch,
+    });
+    await old.setVersion(3);
+    await old.close();
+
+    final db = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    addTearDown(db.close);
+
+    final goal = (await GoalLocalDataSource(
+      db,
+      userId: 'u1',
+    ).listPendingSync()).single;
+    expect(goal.period, GoalPeriod.weekly);
+    expect(goal.targetKm, 25);
+    expect(goal.updatedAt, savedAt);
+  });
 }

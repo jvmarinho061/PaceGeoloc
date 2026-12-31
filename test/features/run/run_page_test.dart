@@ -13,7 +13,7 @@ import 'package:project/features/run/presentation/widgets/run_controls.dart';
 import 'package:project/features/run/presentation/widgets/run_header.dart';
 import 'package:project/features/run/run_providers.dart';
 import 'package:project/features/activity/activity_providers.dart';
-import 'package:project/features/activity/data/activity_sync_scheduler.dart';
+import 'package:project/core/sync/sync_scheduler.dart';
 
 import '../activity/fake_activity_local_data_source.dart';
 import 'fake_location_repository.dart';
@@ -22,7 +22,7 @@ import 'run_fixtures.dart';
 void main() {
   late FakeLocationRepository location;
   late FakeActivityLocalDataSource local;
-  late ActivitySyncScheduler sync;
+  late SyncScheduler sync;
   late int syncCalls;
   late DateTime now;
 
@@ -30,7 +30,7 @@ void main() {
     location = FakeLocationRepository();
     local = FakeActivityLocalDataSource();
     syncCalls = 0;
-    sync = ActivitySyncScheduler(() async {
+    sync = SyncScheduler(() async {
       syncCalls++;
       return true;
     });

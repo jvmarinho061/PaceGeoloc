@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project/features/activity/data/local/activity_entity.dart';
 import 'package:project/features/activity/data/local/activity_point_entity.dart';
-import 'package:project/features/activity/data/local/sync_status.dart';
+import 'package:project/core/sync/sync_status.dart';
 
 import 'activity_fixtures.dart';
 

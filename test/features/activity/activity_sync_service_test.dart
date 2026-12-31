@@ -6,7 +6,7 @@ import 'package:path/path.dart';
 import 'package:project/core/database/app_database.dart';
 import 'package:project/features/activity/data/activity_sync_service.dart';
 import 'package:project/features/activity/data/local/activity_local_data_source.dart';
-import 'package:project/features/activity/data/local/sync_status.dart';
+import 'package:project/core/sync/sync_status.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'activity_fixtures.dart';

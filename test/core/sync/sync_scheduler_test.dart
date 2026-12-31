@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:project/features/activity/data/activity_sync_scheduler.dart';
+import 'package:project/core/sync/sync_scheduler.dart';
 
 // testWidgets é usado pelo relógio falso: `pump` adianta os timers.
 void main() {
   late int runs;
   late Future<bool> Function() answer;
-  late ActivitySyncScheduler scheduler;
+  late SyncScheduler scheduler;
 
   setUp(() {
     runs = 0;
     answer = () async => true;
-    scheduler = ActivitySyncScheduler(() {
+    scheduler = SyncScheduler(() {
       runs++;
       return answer();
     });
@@ -48,7 +48,7 @@ void main() {
     await scheduler.syncNow();
     answer = () async => true;
 
-    await tester.pump(ActivitySyncScheduler.firstRetryDelay);
+    await tester.pump(SyncScheduler.firstRetryDelay);
     await tester.pump(const Duration(hours: 1));
 
     expect(runs, 2);

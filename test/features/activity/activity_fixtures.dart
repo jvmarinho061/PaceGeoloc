@@ -1,6 +1,6 @@
 import 'package:project/features/activity/data/local/activity_entity.dart';
 import 'package:project/features/activity/data/local/activity_point_entity.dart';
-import 'package:project/features/activity/data/local/sync_status.dart';
+import 'package:project/core/sync/sync_status.dart';
 
 ActivityEntity activity({
   String id = 'a1',

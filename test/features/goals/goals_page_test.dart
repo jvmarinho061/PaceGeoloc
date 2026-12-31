@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:project/app.dart';
+import 'package:project/core/sync/sync_scheduler.dart';
 import 'package:project/core/widgets/app_navigation_bar.dart';
 import 'package:project/features/auth/auth_providers.dart';
 import 'package:project/features/auth/domain/auth_user.dart';
@@ -23,6 +26,7 @@ void main() {
     WidgetTester tester,
     FakeGoalRepository repository, {
     Size size = const Size(390, 844),
+    SyncScheduler? sync,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -32,6 +36,7 @@ void main() {
       ProviderScope(
         overrides: [
           goalRepositoryProvider.overrideWithValue(repository),
+          goalSyncProvider.overrideWithValue(sync),
           // A Início, usada para conferir a meta, não pode depender do banco.
           homeRepositoryProvider.overrideWithValue(
             const InMemoryHomeRepository(),
@@ -119,6 +124,25 @@ void main() {
     await tester.tap(tab('Início'));
     await tester.pumpAndSettle();
     expect(find.text('18,4 de 18,5 km nesta semana'), findsOneWidget);
+  });
+
+  testWidgets('salvar pede o envio sem esperar por ele', (tester) async {
+    var runs = 0;
+    final never = Completer<bool>();
+    final sync = SyncScheduler(() {
+      runs++;
+      return never.future;
+    });
+    addTearDown(sync.dispose);
+    await pumpGoals(tester, FakeGoalRepository(), sync: sync);
+
+    await tap(tester, 'Adicionar meta');
+    await tap(tester, 'Meta diária');
+    await tester.enterText(find.byType(TextField), '5');
+    await tap(tester, 'Salvar meta');
+
+    expect(runs, 1);
+    expect(find.byType(AddGoalSheet), findsNothing);
   });
 
   testWidgets('escolher de novo edita a distância', (tester) async {
