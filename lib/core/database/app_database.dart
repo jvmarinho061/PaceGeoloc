@@ -5,11 +5,12 @@ import '../../features/activity/data/local/activity_entity.dart';
 import '../../features/activity/data/local/activity_point_entity.dart';
 import '../../features/activity/data/local/sync_cursor_entity.dart';
 import '../../features/goals/data/local/goal_entity.dart';
+import '../sync/sync_status.dart';
 
 // Banco local do app. No offline first ele é a fonte da verdade.
 abstract final class AppDatabase {
   static const _fileName = 'pace.db';
-  static const _version = 3;
+  static const _version = 4;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final dbFactory = factory ?? databaseFactory;
@@ -33,16 +34,27 @@ abstract final class AppDatabase {
       // _create já monta o esquema atual inteiro.
       return _create(db, _version);
     }
-    if (oldVersion < 3) await db.execute(_createGoals);
+    if (oldVersion < 3) {
+      await db.execute(_createGoals);
+    } else if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE ${GoalEntity.table} ADD COLUMN $_goalSyncStatus',
+      );
+    }
   }
 
-  static const _createGoals =
+  static final _goalSyncStatus =
+      '${GoalEntity.colSyncStatus} TEXT NOT NULL '
+      "DEFAULT '${SyncStatus.pending.name}'";
+
+  static final _createGoals =
       '''
     CREATE TABLE ${GoalEntity.table} (
       ${GoalEntity.colUserId} TEXT NOT NULL,
       ${GoalEntity.colPeriod} TEXT NOT NULL,
       ${GoalEntity.colTargetKm} REAL NOT NULL,
       ${GoalEntity.colUpdatedAt} INTEGER NOT NULL,
+      $_goalSyncStatus,
       PRIMARY KEY (${GoalEntity.colUserId}, ${GoalEntity.colPeriod})
     )
   ''';

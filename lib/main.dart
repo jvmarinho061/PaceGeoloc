@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
-import 'features/activity/presentation/activity_sync_scope.dart';
+import 'core/sync/sync_scope.dart';
+import 'features/activity/activity_providers.dart';
+import 'features/goals/goals_providers.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -20,7 +22,10 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [databaseProvider.overrideWithValue(database)],
-      child: const ActivitySyncScope(child: PaceApp()),
+      child: SyncScope(
+        providers: [activitySyncProvider, goalSyncProvider],
+        child: const PaceApp(),
+      ),
     ),
   );
 }
