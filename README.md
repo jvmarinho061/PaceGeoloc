@@ -246,8 +246,8 @@ firestore.rules
 - [x] Goals tab with daily, weekly and monthly targets
 - [x] Profile tab
 - [x] Unit, widget, database, sync and map tests
-- [ ] Activity history tab
-- [ ] Goals sync with Cloud Firestore
+- [x] Activity history tab
+- [x] Goals sync with Cloud Firestore
 - [ ] English localization
 - [ ] CI pipeline
 
