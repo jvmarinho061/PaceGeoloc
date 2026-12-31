@@ -1,4 +1,4 @@
-import 'sync_status.dart';
+import '../../../../core/sync/sync_status.dart';
 
 class ActivityEntity {
   const ActivityEntity({

@@ -7,7 +7,8 @@ import '../remote/remote_activity.dart';
 import 'activity_entity.dart';
 import 'activity_point_entity.dart';
 import 'sync_cursor_entity.dart';
-import 'sync_status.dart';
+import '../../../../core/sync/sync_conflict.dart';
+import '../../../../core/sync/sync_status.dart';
 
 // Atividades de uma única conta. Toda consulta filtra por `userId`, para que
 // contas diferentes no mesmo aparelho não se misturem.
@@ -228,16 +229,16 @@ class ActivityLocalDataSource {
     return _db.transaction((txn) async {
       final local = await _find(txn, remote.activityId);
       switch (ActivityConflict.resolve(local, remote)) {
-        case ActivityConflict.nothing:
+        case SyncConflict.nothing:
           return;
-        case ActivityConflict.keepLocal:
+        case SyncConflict.keepLocal:
           // Os pontos foram apagados no servidor e precisam ir todos de novo.
           if (remote.isDeleted) {
             await _update(txn, remote.activityId, {
               ActivityEntity.colSyncedSequence: null,
             });
           }
-        case ActivityConflict.useRemote:
+        case SyncConflict.useRemote:
           if (remote.activity case final activity?) {
             await _replaceWithRemote(txn, local, activity, points, at: at);
           } else {

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:developer';
+
+import '../../../core/sync/sync_conflict.dart';
 import 'activity_conflict.dart';
 import 'local/activity_entity.dart';
 import 'local/activity_local_data_source.dart';
@@ -30,7 +32,7 @@ class ActivitySyncService {
       final local = await _local.findForSync(change.activityId);
       final needsPoints =
           !change.isDeleted &&
-          ActivityConflict.resolve(local, change) == ActivityConflict.useRemote;
+          ActivityConflict.resolve(local, change) == SyncConflict.useRemote;
 
       await _local.applyRemote(
         change,

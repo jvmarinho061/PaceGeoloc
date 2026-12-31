@@ -5,8 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database_provider.dart';
+import '../../core/sync/sync_scheduler.dart';
 import '../auth/auth_providers.dart';
-import 'data/activity_sync_scheduler.dart';
 import 'data/activity_sync_service.dart';
 import 'data/local/activity_local_data_source.dart';
 import 'data/local_activity_repository.dart';
@@ -15,14 +15,10 @@ import 'data/remote/firestore_activity_data_source.dart';
 import 'domain/activity_repository.dart';
 import 'domain/run_history.dart';
 
-final _userIdProvider = Provider<String?>(
-  (ref) => ref.watch(authSessionProvider).value?.id,
-);
-
 final activityLocalDataSourceProvider = Provider<ActivityLocalDataSource?>((
   ref,
 ) {
-  final userId = ref.watch(_userIdProvider);
+  final userId = ref.watch(userIdProvider);
   if (userId == null) return null;
   return ActivityLocalDataSource(ref.watch(databaseProvider), userId: userId);
 });
@@ -30,7 +26,7 @@ final activityLocalDataSourceProvider = Provider<ActivityLocalDataSource?>((
 final activityRemoteDataSourceProvider = Provider<ActivityRemoteDataSource?>((
   ref,
 ) {
-  final userId = ref.watch(_userIdProvider);
+  final userId = ref.watch(userIdProvider);
   if (userId == null) return null;
   return FirestoreActivityDataSource(
     FirebaseFirestore.instance,
@@ -67,13 +63,13 @@ final runHistoryProvider = FutureProvider.autoDispose<RunHistory?>(
   retry: (_, _) => null,
 );
 
-final activitySyncProvider = Provider<ActivitySyncScheduler?>((ref) {
+final activitySyncProvider = Provider<SyncScheduler?>((ref) {
   final local = ref.watch(activityLocalDataSourceProvider);
   final remote = ref.watch(activityRemoteDataSourceProvider);
   if (local == null || remote == null) return null;
 
   final service = ActivitySyncService(local: local, remote: remote);
-  final scheduler = ActivitySyncScheduler(() async {
+  final scheduler = SyncScheduler(() async {
     try {
       return await service.sync();
     } finally {
