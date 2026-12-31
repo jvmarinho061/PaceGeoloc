@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,7 +22,9 @@ class GoalsPage extends ConsumerWidget {
       },
       onSave: (period, targetKm) async {
         await ref.read(goalRepositoryProvider)?.save(period, targetKm);
-        if (context.mounted) ref.invalidate(goalsOverviewProvider);
+        if (!context.mounted) return;
+        ref.invalidate(goalsOverviewProvider);
+        unawaited(ref.read(goalSyncProvider)?.syncNow());
       },
     );
   }
