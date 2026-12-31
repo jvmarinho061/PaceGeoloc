@@ -16,6 +16,35 @@ void main() {
     expect(RunFormatter.minutes(const Duration(minutes: 65)), '1h 05');
   });
 
+  test('formata a duração por extenso', () {
+    String format(int seconds) =>
+        RunFormatter.duration(Duration(seconds: seconds));
+
+    expect(format(0), '0 min');
+    expect(format(45), '45 s');
+    expect(format(900), '15 min');
+    expect(format(2050), '34 min 10 s');
+    expect(format(3600), '1h 00 min');
+    expect(format(3905), '1h 05 min 05 s');
+    expect(
+      RunFormatter.totalDuration(const Duration(seconds: 6293)),
+      '1h 45 min',
+    );
+  });
+
+  test('inclui o ano na data só quando não é o atual', () {
+    final today = DateTime(2027, 1, 1);
+
+    expect(
+      DateFormatter.dayAndTime(DateTime(2027, 1, 1, 7, 5), today: today),
+      '1 jan · 07:05',
+    );
+    expect(
+      DateFormatter.dayAndTime(DateTime(2026, 12, 31, 18), today: today),
+      '31 dez 2026 · 18:00',
+    );
+  });
+
   test('formata a distância da corrida sempre com duas casas', () {
     expect(RunFormatter.preciseKilometers(0), '0,00');
     expect(RunFormatter.preciseKilometers(2.481), '2,48');

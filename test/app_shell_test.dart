@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project/app.dart';
 import 'package:project/core/widgets/app_navigation_bar.dart';
+import 'package:project/features/activity/activity_providers.dart';
 import 'package:project/features/activity/presentation/activity_page.dart';
 import 'package:project/features/auth/auth_providers.dart';
 import 'package:project/features/auth/domain/auth_user.dart';
 import 'package:project/features/home/presentation/home_page.dart';
 import 'package:project/features/profile/presentation/profile_page.dart';
+
+import 'features/activity/fake_activity_repository.dart';
 
 void main() {
   Future<void> pumpApp(WidgetTester tester) async {
@@ -20,6 +23,10 @@ void main() {
         overrides: [
           authSessionProvider.overrideWithValue(
             const AsyncData(AuthUser(id: 'marina')),
+          ),
+          // A aba Atividade não pode depender do banco.
+          activityRepositoryProvider.overrideWithValue(
+            FakeActivityRepository(),
           ),
         ],
         child: const PaceApp(),
@@ -67,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ActivityPage), findsOneWidget);
-    expect(find.text('Em breve'), findsOneWidget);
+    expect(find.text('Histórico de corridas'), findsOneWidget);
     expect(selectedTab(tester), AppDestination.activity);
   });
 
