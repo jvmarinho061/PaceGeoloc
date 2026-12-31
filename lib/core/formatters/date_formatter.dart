@@ -52,9 +52,17 @@ abstract final class DateFormatter {
         date.year == today.year &&
         date.month == today.month &&
         date.day == today.day;
-    final time = '${_twoDigits(date.hour)}:${_twoDigits(date.minute)}';
-    return '${isToday ? 'Hoje' : _dayAndMonth(date)}, $time';
+    return '${isToday ? 'Hoje' : _dayAndMonth(date)}, ${_time(date)}';
   }
+
+  /// Ex.: `21 nov · 07:12`; com o ano quando não é o de [today].
+  static String dayAndTime(DateTime date, {required DateTime today}) {
+    final year = date.year == today.year ? '' : ' ${date.year}';
+    return '${_dayAndMonth(date).toLowerCase()}$year · ${_time(date)}';
+  }
+
+  static String _time(DateTime date) =>
+      '${_twoDigits(date.hour)}:${_twoDigits(date.minute)}';
 
   static String _dayAndMonth(DateTime date) =>
       '${date.day} ${month(date).substring(0, 3).toUpperCase()}';

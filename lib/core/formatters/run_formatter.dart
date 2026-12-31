@@ -17,6 +17,20 @@ abstract final class RunFormatter {
     return '${duration.inHours}h ${_twoDigits(duration.inMinutes % 60)}';
   }
 
+  /// Ex.: `15 min`, `34 min 10 s` ou `1h 05 min`. Partes zeradas no fim
+  /// ficam de fora.
+  static String duration(Duration duration) {
+    final seconds = duration.inSeconds % 60;
+    if (duration.inMinutes == 0 && seconds > 0) return '$seconds s';
+
+    final label = '${minutes(duration)} min';
+    return seconds == 0 ? label : '$label ${_twoDigits(seconds)} s';
+  }
+
+  /// Como [duration], arredondado para o minuto mais próximo.
+  static String totalDuration(Duration total) =>
+      duration(Duration(minutes: (total.inSeconds / 60).round()));
+
   static String stopwatch(Duration duration) {
     final seconds = _twoDigits(duration.inSeconds % 60);
     if (duration.inHours == 0) {
